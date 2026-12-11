@@ -109,6 +109,20 @@ describe('funds check on /v1/order', () => {
   })
 })
 
+describe('trade size', () => {
+  it.each([
+    ['side=buy&units=1', 'bad_request'],
+    ['side=sell&units=abc', 'bad_amount'],
+    ['side=sell&units=-1', 'bad_amount'],
+    ['side=buy&usd=0.5', 'bad_amount'],
+  ])('refuses %s before contacting anyone', async (query, code) => {
+    const fetchSpy = vi.fn()
+    vi.stubGlobal('fetch', fetchSpy)
+    expect(await errorCode(await call(`/v1/assets/nvidia/compare?${query}`))).toBe(code)
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+})
+
 describe('/v1/portfolio', () => {
   it('adds one stock across issuers in real shares', async () => {
     const [first, second] = findAsset('sandisk')!.tokens

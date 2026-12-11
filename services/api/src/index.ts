@@ -1,5 +1,6 @@
 import {
   formatUnits,
+  isTradeValue,
   practiceReceiptText,
   rawToTokens,
   tokensToRaw,
@@ -9,12 +10,13 @@ import {
   type PracticeQuote,
   type Region,
   type Side,
+  type TradeSize,
 } from '@parity/core'
 import { Hono, type Context } from 'hono'
 import { cors } from 'hono/cors'
 import { assetChart, assetMarket, listAssets, onchainStats, solPrice } from './coingecko'
 import { compareAsset } from './compare'
-import { ApiError, type Env } from './env'
+import { ApiError, badAmount, type Env } from './env'
 import { execute, order, PAY_TOKENS, takerFeeLamports, type PayToken } from './jupiter'
 import { portfolio } from './portfolio'
 import { findAsset, findToken, issuerCount } from './registry'
@@ -25,8 +27,6 @@ type App = { Bindings: Env }
 const app = new Hono<App>()
 app.use('/v1/*', cors())
 
-const MIN_USD = 1
-const MAX_USD = 10_000
 const PRACTICE_TTL_MS = 2 * 60_000
 
 function regionOf(c: Context<App>): Region {
@@ -62,10 +62,17 @@ function parseSide(value: unknown): Side {
 
 function parseUsd(value: unknown): number {
   const usd = Math.round(Number(value ?? 100) * 100) / 100
-  if (!(usd >= MIN_USD && usd <= MAX_USD)) {
-    throw new ApiError(400, 'bad_amount', `Enter an amount from $${MIN_USD} to $${MAX_USD.toLocaleString('en-US')}.`)
-  }
+  if (!isTradeValue(usd)) throw badAmount()
   return usd
+}
+
+/** A sale can be sized in exact shares with `units`. Everything else is sized in dollars. */
+function parseSize(side: Side, usd: unknown, units: unknown): TradeSize {
+  if (units === undefined) return { usd: parseUsd(usd) }
+  if (side !== 'sell') throw new ApiError(400, 'bad_request', 'units only works when selling.')
+  const value = Number(units)
+  if (!Number.isFinite(value) || value <= 0) throw badAmount()
+  return { units: value }
 }
 
 function parseWallet(value: unknown): string {
@@ -134,9 +141,9 @@ app.get('/v1/assets/:id/chart', async (c) => {
 app.get('/v1/assets/:id/compare', async (c) => {
   const asset = requireAsset(c.req.param('id'))
   const side = parseSide(c.req.query('side'))
-  const usd = parseUsd(c.req.query('usd'))
+  const size = parseSize(side, c.req.query('usd'), c.req.query('units'))
   await limitQuotes(c)
-  const comparison = await compareAsset(c.env, asset, side, usd)
+  const comparison = await compareAsset(c.env, asset, side, size)
   const region = regionOf(c)
   return c.json({
     ...comparison,
@@ -247,10 +254,10 @@ app.post('/v1/practice/quote', async (c) => {
   const input = await readBody(c)
   const wallet = parseWallet(input.wallet)
   const side = parseSide(input.side)
-  const usd = parseUsd(input.usd)
+  const size = parseSize(side, input.usd, input.units)
   const { asset, token } = requireToken(input.mint)
   await limitQuotes(c)
-  const row = (await compareAsset(c.env, asset, side, usd)).rows.find((r) => r.mint === token.mint)
+  const row = (await compareAsset(c.env, asset, side, size)).rows.find((r) => r.mint === token.mint)
   if (!row || row.truePrice === null || row.units === null) {
     throw new ApiError(409, 'no_route', 'There is no live price for this token right now.')
   }

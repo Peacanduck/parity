@@ -40,11 +40,11 @@ Errors look like `{ "error": { "code", "message" } }`, and `message` is written 
 | `GET /v1/assets` | | Every asset with a Solana token |
 | `GET /v1/assets/:id` | | Price, 24h stats, issuers' tokens |
 | `GET /v1/assets/:id/chart` | `days`: 1, 7, 30 or 365 | Up to 150 price points |
-| `GET /v1/assets/:id/compare` | `side`, `usd` | Ranked issuers, plus whether each can be traded from the caller's region |
+| `GET /v1/assets/:id/compare` | `side`, and `usd` or (selling only) `units` | Ranked issuers, plus whether each can be traded from the caller's region |
 | `GET /v1/portfolio/:wallet` | | Positions grouped by stock, and USDC, SOL and SKR balances |
 | `POST /v1/order` | `taker`, `mint`, `side`, `payWith`, and `usd` (buy) or `tokenAmountRaw` (sell) | Unsigned transaction and `orderToken` |
 | `POST /v1/execute` | `signedTransaction`, `requestId`, `orderToken` | Jupiter's result |
-| `POST /v1/practice/quote` | `wallet`, `mint`, `side`, `usd` | Quote, message to sign, `token` |
+| `POST /v1/practice/quote` | `wallet`, `mint`, `side`, and `usd` or (selling only) `units` | Quote, message to sign, `token` |
 | `POST /v1/practice/confirm` | `quote`, `token`, `signature` | Confirmed practice fill |
 
 `orderToken` and `token` are HMACs, so only orders and quotes issued by this API are accepted.

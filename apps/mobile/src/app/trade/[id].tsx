@@ -1,14 +1,15 @@
-import { formatPct, formatUnits, formatUsd, type Side } from '@parity/core'
+import { formatPct, formatUnits, formatUsd, MAX_TRADE_USD, type Side } from '@parity/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import { Button } from 'heroui-native/button'
 import { cn } from 'heroui-native/utils'
 import { useState } from 'react'
-import { ActivityIndicator, Linking, Pressable, ScrollView, TextInput, View } from 'react-native'
+import { ActivityIndicator, Linking, Pressable, ScrollView, View } from 'react-native'
 import { useMMKVBoolean, useMMKVString } from 'react-native-mmkv'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { unitName, useComparison } from '@/features/market/issuer-comparison'
+import { AmountField, useTradeAmount } from '@/features/trade/amount-field'
 import { practiceTrade, realTrade, type TradeResult } from '@/features/trade/execute-trade'
 import { usePracticePositions } from '@/features/trade/practice-store'
 import { useWallet } from '@/features/wallet/data-access/use-wallet'
@@ -18,28 +19,35 @@ import { storage } from '@/lib/storage'
 import { DataSource, Notice, Segmented, Txt } from '@/ui'
 
 type Mode = 'practice' | 'real'
-const PRESETS = ['10', '50', '100', '500']
+/** Practice has no balance to spend, so its slider stops here. Larger amounts can still be typed. */
+const PRACTICE_SLIDER_USD = 1_000
+/** Kept back when paying with SOL, because the wallet also pays network fees in SOL. */
+const SOL_FOR_FEES = 0.005
 
+type Params = { id: string; mint: string; side?: Side; usd?: string }
+
+/** A link opened while a trade is already on screen reuses that screen, so a new trade must start from scratch. */
 export default function TradeScreen() {
-  const params = useLocalSearchParams<{ id: string; mint: string; side?: Side; usd?: string }>()
+  const params = useLocalSearchParams<Params>()
+  return <TradeForm key={[params.id, params.mint, params.side, params.usd].join(':')} params={params} />
+}
+
+function TradeForm({ params }: { params: Params }) {
   const side: Side = params.side === 'sell' ? 'sell' : 'buy'
   const insets = useSafeAreaInsets()
   const queryClient = useQueryClient()
   const wallet = useWallet()
   const address = wallet.account?.address
 
-  const [amount, setAmount] = useState(params.usd ?? '100')
+  const amount = useTradeAmount({ initialUsd: params.usd, side })
+  const { size } = amount
   const [payWith, setPayWith] = useState<PayToken>('USDC')
   // Practice until the user chooses otherwise, so nobody spends money by accident.
   const [storedMode, setMode] = useMMKVString('trade-mode', storage)
   const [eligible, setEligible] = useMMKVBoolean('eligibility-confirmed', storage)
 
-  const usd = Number(amount)
-  const validAmount = Number.isFinite(usd) && usd >= 1 && usd <= 10_000
-  // Only finished amounts are quoted, so typing doesn't burn through the shared quote limit.
-  const [quotedUsd, setQuotedUsd] = useState(validAmount ? usd : 100)
   const { data: asset } = useQuery({ queryFn: () => api.asset(params.id), queryKey: ['asset', params.id] })
-  const { data: comparison, error: quoteError, isPlaceholderData, refetch } = useComparison(params.id, side, quotedUsd)
+  const { data: comparison, error: quoteError, isPlaceholderData, refetch } = useComparison(params.id, side, size)
   const { data: portfolio } = useQuery({
     enabled: !!address,
     queryFn: () => api.portfolio(address!),
@@ -55,18 +63,22 @@ export default function TradeScreen() {
     .flatMap((position) => position.holdings)
     .find((item) => item.mint === params.mint)
   const symbol = asset?.symbol.toUpperCase() ?? ''
-  const quoteReady = row?.status === 'tradable' && !isPlaceholderData && quotedUsd === usd
+  const quoteReady = row?.status === 'tradable' && !isPlaceholderData && !amount.pending
 
   const trade = useMutation({
     mutationFn: async (): Promise<TradeResult> => {
       if (!address || !row?.units || !row.tokenAmountRaw) throw new Error('Wait for a live price, then try again.')
-      if (mode === 'practice') {
-        return practiceTrade({ address, mint: row.mint, side, signMessage: wallet.signMessage, usd })
+      // Never trade a quote that isn't for the size on screen.
+      if ('units' in size && Math.abs(row.units / size.units - 1) > 0.001) {
+        throw new Error('The price is for a different amount. Change the amount and try again.')
       }
-      // Selling "all" can round a hair above the balance, so never ask for more than is held.
+      if (mode === 'practice') {
+        return practiceTrade({ address, mint: row.mint, side, signMessage: wallet.signMessage, size })
+      }
+      // Share counts are rounded, so sell the exact balance for "all" and never ask for more than is held.
       const sellRaw =
         side === 'sell' && holding
-          ? BigInt(row.tokenAmountRaw) > BigInt(holding.tokenAmountRaw)
+          ? amount.sellAll || BigInt(row.tokenAmountRaw) > BigInt(holding.tokenAmountRaw)
             ? holding.tokenAmountRaw
             : row.tokenAmountRaw
           : undefined
@@ -78,7 +90,7 @@ export default function TradeScreen() {
         side,
         signTransaction: wallet.signTransaction,
         tokenAmountRaw: sellRaw,
-        usd: side === 'buy' ? usd : undefined,
+        usd: 'usd' in size && side === 'buy' ? size.usd : undefined,
       })
     },
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['portfolio'] }),
@@ -92,7 +104,19 @@ export default function TradeScreen() {
   // Jupiter can build an order the wallet can't pay for, so check before asking for a signature.
   const cash = portfolio?.cash.find((item) => item.symbol === payWith)
   const notEnoughCash =
-    mode === 'real' && side === 'buy' && validAmount && cash?.valueUsd != null && cash.valueUsd < usd
+    mode === 'real' && side === 'buy' && 'usd' in size && cash?.valueUsd != null && cash.valueUsd < size.usd
+  const spendable =
+    cash?.valueUsd != null ? cash.valueUsd - (payWith === 'SOL' ? SOL_FOR_FEES * (cash.priceUsd ?? 0) : 0) : null
+  const maxAmount =
+    side === 'sell'
+      ? heldUnits
+      : mode === 'practice'
+        ? PRACTICE_SLIDER_USD
+        : spendable === null
+          ? null
+          : Math.min(MAX_TRADE_USD, spendable)
+  const price = row?.truePrice ?? comparison?.referencePrice ?? asset?.price ?? null
+  const sizeLabel = 'usd' in size ? formatUsd(size.usd) : `${formatUnits(size.units)} ${symbol}`
   const verb = side === 'buy' ? 'Buy' : 'Sell'
   const actionError = trade.error ?? connect.error
 
@@ -105,48 +129,7 @@ export default function TradeScreen() {
     >
       <Stack.Screen options={{ title: `${verb} ${symbol}` }} />
 
-      <View className="gap-2">
-        <Txt className="text-sm text-muted">{side === 'buy' ? 'Spend' : 'Sell about'}</Txt>
-        <View className="flex-row items-center rounded-lg bg-surface px-4">
-          <Txt className="text-4xl font-bold">$</Txt>
-          <TextInput
-            accessibilityLabel="Amount in US dollars"
-            className="min-h-16 flex-1 font-bold text-4xl text-foreground"
-            inputMode="decimal"
-            maxLength={8}
-            onBlur={() => validAmount && setQuotedUsd(usd)}
-            onChangeText={(text) => setAmount(text.replace(',', '.').replace(/[^0-9.]/g, ''))}
-            onSubmitEditing={() => validAmount && setQuotedUsd(usd)}
-            returnKeyType="done"
-            value={amount}
-          />
-        </View>
-        <View className="flex-row gap-2">
-          {PRESETS.map((preset) => (
-            <Pressable
-              accessibilityRole="button"
-              className={cn(
-                'min-h-11 flex-1 items-center justify-center rounded-md border border-border',
-                amount === preset && 'border-foreground',
-              )}
-              key={preset}
-              onPress={() => {
-                setAmount(preset)
-                setQuotedUsd(Number(preset))
-              }}
-            >
-              <Txt className="text-sm font-medium">${preset}</Txt>
-            </Pressable>
-          ))}
-        </View>
-        {amount && !validAmount ? (
-          <Txt className="text-sm text-danger">Enter an amount from $1 to $10,000.</Txt>
-        ) : validAmount && quotedUsd !== usd ? (
-          <Pressable accessibilityRole="button" className="min-h-11 justify-center" onPress={() => setQuotedUsd(usd)}>
-            <Txt className="text-sm font-semibold underline">Get price for {formatUsd(usd)}</Txt>
-          </Pressable>
-        ) : null}
-      </View>
+      <AmountField amount={amount} max={maxAmount} price={price} side={side} symbol={symbol} />
 
       {quoteError && !comparison ? (
         <Notice action={<Button onPress={() => void refetch()}>Try again</Button>} tone="danger">
@@ -157,7 +140,16 @@ export default function TradeScreen() {
 
       {row && asset ? (
         <View className={cn('gap-3 rounded-lg bg-surface p-4', !quoteReady && 'opacity-50')}>
-          <Line label={side === 'buy' ? 'You get' : 'You sell'} strong value={`${formatUnits(row.units)} ${symbol}`} />
+          <Line
+            label={side === 'buy' ? 'You get about' : 'You sell'}
+            strong
+            value={`${formatUnits(row.units)} ${symbol}`}
+          />
+          <Line
+            label={side === 'buy' ? 'You pay' : 'You receive about'}
+            strong
+            value={formatUsd('usd' in size && side === 'buy' ? size.usd : (row.units ?? 0) * (row.truePrice ?? 0))}
+          />
           <Line label={`Price per ${unitName(asset.type)}`} strong value={formatUsd(row.truePrice)} />
           <Line label="Against market price" value={formatPct(row.premiumPct)} />
           <Line label="Issued by" value={row.issuerName} />
@@ -179,7 +171,11 @@ export default function TradeScreen() {
       <View className="gap-2">
         <Segmented<Mode>
           label="Practice or real trade"
-          onChange={setMode}
+          onChange={(next) => {
+            setMode(next)
+            // What "all" means differs between practice and real holdings.
+            amount.setSellAll(false)
+          }}
           options={[
             { label: 'Practice', value: 'practice' },
             { disabled: !access?.allowed, label: 'Real money', value: 'real' },
@@ -270,12 +266,7 @@ export default function TradeScreen() {
       ) : (
         <Button
           isDisabled={
-            !quoteReady ||
-            !validAmount ||
-            trade.isPending ||
-            notEnoughToSell ||
-            notEnoughCash ||
-            (mode === 'real' && !eligible)
+            !quoteReady || trade.isPending || notEnoughToSell || notEnoughCash || (mode === 'real' && !eligible)
           }
           onPress={() => trade.mutate()}
           size="lg"
@@ -283,8 +274,10 @@ export default function TradeScreen() {
           {trade.isPending
             ? 'Approve in your wallet'
             : mode === 'practice'
-              ? `Practice ${verb.toLowerCase()} ${formatUsd(usd)}`
-              : `${verb} ${formatUsd(usd)} of ${symbol}`}
+              ? `Practice ${verb.toLowerCase()} ${sizeLabel}`
+              : 'usd' in size
+                ? `${verb} ${sizeLabel} of ${symbol}`
+                : `${verb} ${sizeLabel}`}
         </Button>
       )}
       <DataSource market quotes />

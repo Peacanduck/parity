@@ -1,4 +1,13 @@
-import type { AssetSummary, AssetType, Comparison, IssuerToken, Portfolio, PracticeQuote, Side } from '@parity/core'
+import type {
+  AssetSummary,
+  AssetType,
+  Comparison,
+  IssuerToken,
+  Portfolio,
+  PracticeQuote,
+  Side,
+  TradeSize,
+} from '@parity/core'
 
 import { API_URL } from '@/lib/config'
 
@@ -107,8 +116,10 @@ export const api = {
     request<{ points: [number, number][] }>(`/v1/assets/${encodeURIComponent(id)}/chart?days=${days}`).then(
       (r) => r.points,
     ),
-  compare: (id: string, side: Side, usd: number) =>
-    request<ComparisonWithAccess>(`/v1/assets/${encodeURIComponent(id)}/compare?side=${side}&usd=${usd}`),
+  compare: (id: string, side: Side, size: TradeSize) =>
+    request<ComparisonWithAccess>(
+      `/v1/assets/${encodeURIComponent(id)}/compare?side=${side}&${'usd' in size ? `usd=${size.usd}` : `units=${size.units}`}`,
+    ),
   portfolio: (wallet: string) => request<Portfolio>(`/v1/portfolio/${wallet}`),
   order: (body: {
     taker: string
@@ -120,7 +131,7 @@ export const api = {
   }) => request<Order>('/v1/order', body),
   execute: (body: { signedTransaction: string; requestId: string; orderToken: string }) =>
     request<ExecuteResult>('/v1/execute', body),
-  practiceQuote: (body: { wallet: string; mint: string; side: Side; usd: number }) =>
+  practiceQuote: (body: { wallet: string; mint: string; side: Side } & TradeSize) =>
     request<PracticeOffer>('/v1/practice/quote', body),
   practiceConfirm: (body: { quote: PracticeQuote; token: string; signature: string }) =>
     request<{ status: 'filled'; quote: PracticeQuote; confirmedAt: number }>('/v1/practice/confirm', body),

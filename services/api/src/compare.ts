@@ -1,13 +1,23 @@
-import { compare, tokensToRaw, unitsPerToken, type Comparison, type RowInput, type Side } from '@parity/core'
+import {
+  compare,
+  isTradeValue,
+  tokensToRaw,
+  unitsPerToken,
+  type Comparison,
+  type RowInput,
+  type Side,
+  type TradeSize,
+} from '@parity/core'
 import { assetMarket, onchainStats } from './coingecko'
-import type { Env } from './env'
+import { badAmount, type Env } from './env'
 import { PAY_TOKENS, quote } from './jupiter'
 import type { RegistryAsset } from './registry'
 import { mintInfos } from './solana'
 
 const USDC = PAY_TOKENS.USDC
 
-export async function compareAsset(env: Env, asset: RegistryAsset, side: Side, usd: number): Promise<Comparison> {
+/** A size in `units` sells exactly that many shares. Purchases are always sized in dollars. */
+export async function compareAsset(env: Env, asset: RegistryAsset, side: Side, size: TradeSize): Promise<Comparison> {
   const mints = asset.tokens.map((t) => t.mint)
   const [market, infos, pools] = await Promise.all([
     assetMarket(env, asset.id),
@@ -16,6 +26,9 @@ export async function compareAsset(env: Env, asset: RegistryAsset, side: Side, u
   ])
   const referencePrice = market.data?.current_price ?? null
   const now = Date.now()
+  const exactUnits = 'units' in size ? size.units : null
+  const usd = 'usd' in size ? size.usd : size.units * (referencePrice ?? 0)
+  if (!isTradeValue(usd)) throw badAmount()
 
   const inputs = await Promise.all(
     asset.tokens.map(async (token): Promise<RowInput> => {
@@ -42,9 +55,9 @@ export async function compareAsset(env: Env, asset: RegistryAsset, side: Side, u
         }
       }
 
-      // Selling: size the trade from the reference price, then see how much USDC it really returns.
+      // Selling: size the trade in shares, then see how much USDC it really returns.
       if (!referencePrice) return { ...base, quote: null }
-      const tokens = usd / referencePrice / unitsPerToken(token.issuerId, mint, now / 1000)
+      const tokens = (exactUnits ?? usd / referencePrice) / unitsPerToken(token.issuerId, mint, now / 1000)
       const raw = tokensToRaw(tokens, mint.decimals)
       const q = raw === '0' ? null : await quote(env, token.mint, USDC.mint, raw)
       return {

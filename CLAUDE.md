@@ -55,7 +55,7 @@ NODE_ENV=production ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v
 node ../../../scripts/check-apk-secrets.mjs app/build/outputs/apk/release/app-release.apk
 ```
 
-The keystore lives outside the repo. Without `-PparityKeystore` the build uses the debug key, and wallets can't verify the app. Uninstall a debug build before installing a release one, because the keys differ.
+The keystore lives outside the repo. Without `-PparityKeystore` the build uses the debug key, and wallets can't verify the app. Pass it to `assembleDebug` too, and debug and release builds can replace each other without uninstalling.
 
 ## Rules
 
@@ -72,6 +72,7 @@ The keystore lives outside the repo. Without `-PparityKeystore` the build uses t
 **Trading**
 - Agents never approve, sign or send a real trade. Test up to the unsigned order, and decline in the wallet.
 - Jupiter can build an order for an empty wallet, so `/v1/order` checks the balance and the SOL for fees itself. Keep that check.
+- A purchase is always sized in dollars, because a swap fixes what goes in, not what comes out. Only a sale can name exact shares.
 - Wallets sign only; `/v1/execute` sends. Sign-and-send breaks market-maker routes, which need a second signature.
 - The region check runs on the server and uses Cloudflare's `request.cf`, never a header. If a source is unclear, block.
 - Practice mode must always work without funds, and must always be labelled as practice.
@@ -93,6 +94,8 @@ The keystore lives outside the repo. Without `-PparityKeystore` the build uses t
 - **Live API.** Deploy from `services/api` with `npm run deploy`, and ask first. `QUOTE_SIGNING_SECRET` differs between live and local, so an order or practice quote from one is refused by the other.
 - **Stale `wrangler dev`.** On Windows, stopping it can leave child processes on port 8787, and old code keeps answering. Check the port if changes seem ignored.
 - **Fonts.** Each weight is its own family. Use `Txt` from `@/ui`, because `font-sans` next to `font-bold` cancels the bold.
+- **Metro and `CI=1`.** It turns off file watching, so the app keeps running old code.
+- **Links reuse screens.** Opening a link to a route that is already showing keeps its old state. `trade/[id].tsx` sets a `key` from its parameters for this reason.
 - **Wallets.** Use `useWallet` in `features/wallet/data-access`, never `useMobileWallet` directly. It picks Seeker Connect on a Seeker and Mobile Wallet Adapter elsewhere.
 - **Wallet logs.** The wallet library writes connection tokens to logcat, even in release builds. Delete any log you save.
 - **Wallet identity.** The app's identity address must be `https`. Seeker's wallet can end the session for a custom scheme.

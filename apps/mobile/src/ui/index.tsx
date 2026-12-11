@@ -40,7 +40,7 @@ export function Segmented<T extends string | number>({
             accessibilityState={{ checked: selected, disabled: option.disabled }}
             className={cn(
               'min-h-10 flex-1 items-center justify-center rounded-md px-2',
-              selected && 'bg-surface',
+              selected && 'bg-surface dark:bg-muted/30',
               option.disabled && 'opacity-40',
             )}
             disabled={option.disabled}

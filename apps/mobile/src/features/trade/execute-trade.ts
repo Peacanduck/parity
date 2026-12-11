@@ -1,4 +1,4 @@
-import type { PracticeQuote, Side } from '@parity/core'
+import type { PracticeQuote, Side, TradeSize } from '@parity/core'
 import { getBase64Decoder, getBase64Encoder } from '@solana/kit'
 
 import { addPracticeFill } from '@/features/trade/practice-store'
@@ -17,9 +17,9 @@ export async function practiceTrade(input: {
   mint: string
   side: Side
   signMessage: Wallet['signMessage']
-  usd: number
+  size: TradeSize
 }): Promise<TradeResult> {
-  const offer = await api.practiceQuote({ mint: input.mint, side: input.side, usd: input.usd, wallet: input.address })
+  const offer = await api.practiceQuote({ mint: input.mint, side: input.side, wallet: input.address, ...input.size })
   const signed = await input.signMessage(new TextEncoder().encode(offer.message))
   const fill = await api.practiceConfirm({
     quote: offer.quote,

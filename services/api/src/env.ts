@@ -1,3 +1,5 @@
+import { MAX_TRADE_USD, MIN_TRADE_USD } from '@parity/core'
+
 export interface Env {
   COIN_GECKO_API: string
   QUOTE_SIGNING_SECRET: string
@@ -17,3 +19,10 @@ export class ApiError extends Error {
     super(message)
   }
 }
+
+export const badAmount = () =>
+  new ApiError(
+    400,
+    'bad_amount',
+    `Enter an amount worth $${MIN_TRADE_USD} to $${MAX_TRADE_USD.toLocaleString('en-US')}.`,
+  )

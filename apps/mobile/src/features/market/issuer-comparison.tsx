@@ -6,6 +6,7 @@ import {
   type AssetType,
   type IssuerRow,
   type Side,
+  type TradeSize,
 } from '@parity/core'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
@@ -35,11 +36,11 @@ export function unitName(type: AssetType, count = 1) {
   return count === 1 ? 'share' : 'shares'
 }
 
-export function useComparison(assetId: string, side: Side, usd: number) {
+export function useComparison(assetId: string, side: Side, size: TradeSize) {
   return useQuery({
     placeholderData: (previous) => previous,
-    queryFn: () => api.compare(assetId, side, usd),
-    queryKey: ['compare', assetId, side, usd],
+    queryFn: () => api.compare(assetId, side, size),
+    queryKey: ['compare', assetId, side, size],
     refetchInterval: 20_000,
     staleTime: 8_000,
   })
@@ -59,7 +60,7 @@ export function IssuerComparison({ assetId, type }: { assetId: string; type: Ass
   const router = useRouter()
   const [side, setSide] = useState<Side>('buy')
   const [usd, setUsd] = useState(100)
-  const { data, error, isFetching, isPlaceholderData, refetch } = useComparison(assetId, side, usd)
+  const { data, error, isFetching, isPlaceholderData, refetch } = useComparison(assetId, side, { usd })
   const ranked = data?.rows.filter((row) => row.status === 'tradable') ?? []
   const spread =
     ranked.length > 1

@@ -6,7 +6,9 @@ export function isWalletCancel(error: unknown) {
   const text = error instanceof Error ? `${error.name} ${error.message}` : String(error)
   // Mobile Wallet Adapter reports a declined connection as "authorization request failed".
   // Seeker Connect reports a wallet that was closed without an answer as `session-closed`.
-  return /cancel|declin|reject|not signed|authorization request failed|session-closed/i.test(`${errorCode(error)} ${text}`)
+  return /cancel|declin|reject|not signed|authorization request failed|session-closed/i.test(
+    `${errorCode(error)} ${text}`,
+  )
 }
 
 export function isNoWallet(error: unknown) {

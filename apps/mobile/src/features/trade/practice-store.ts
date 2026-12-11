@@ -42,7 +42,8 @@ export function practicePositions(fills: PracticeFill[]): PracticePosition[] {
     }
     positions.set(quote.assetId, position)
   }
-  return [...positions.values()].filter((position) => position.units > 1e-9)
+  // Token amounts are rounded to whole raw units, so selling everything can leave a speck behind.
+  return [...positions.values()].filter((position) => position.units > 1e-6)
 }
 
 export function usePracticePositions(wallet: string | undefined): PracticePosition[] {
