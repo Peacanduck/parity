@@ -9,6 +9,8 @@ const get = async (path, init) => {
 const post = (path, body) => get(path, { method: 'POST', body: JSON.stringify(body) })
 const WALLET = 'S7vYFFWH6BjJyEsdrPQpqpYTqLTrPRK6KW3VwsJuRaS' // a public issuer wallet, read-only
 
+const links = await get('/.well-known/assetlinks.json')
+console.log('app link', links.status, links.body[0]?.target?.package_name)
 const list = await get('/v1/assets')
 console.log('assets', list.status, list.ms + 'ms', list.body.assets?.length, list.body.assets?.[0])
 const detail = await get('/v1/assets/nvidia')

@@ -86,6 +86,21 @@ function requireAccess(c: Context<App>, issuerId: string) {
 
 app.get('/', (c) => c.json({ name: 'Parity API', ok: true }))
 
+/**
+ * Lets wallets confirm that a request really comes from the Parity app. Holds the public fingerprint of the
+ * release key only: the debug key ships with React Native, so anyone could sign an app with it.
+ */
+const ANDROID_APP = {
+  namespace: 'android_app',
+  package_name: 'app.parity.mobile',
+  sha256_cert_fingerprints: [
+    'A5:6E:9F:42:9B:E3:D7:AD:61:1B:21:6E:02:52:28:67:ED:C8:70:17:C8:BC:C1:7F:19:A1:A7:54:8F:72:C6:25',
+  ],
+}
+app.get('/.well-known/assetlinks.json', (c) =>
+  c.json([{ relation: ['delegate_permission/common.handle_all_urls'], target: ANDROID_APP }]),
+)
+
 app.get('/v1/assets', async (c) => c.json({ assets: await listAssets(c.env) }))
 
 app.get('/v1/assets/:id', async (c) => {

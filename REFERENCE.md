@@ -34,6 +34,7 @@ Errors look like `{ "error": { "code", "message" } }`, and `message` is written 
 
 | Route | Input | Returns |
 |---|---|---|
+| `GET /.well-known/assetlinks.json` | | Lets wallets verify the Android app. Lists the release key's fingerprint, so dev builds still show as unverified. |
 | `GET /v1/assets` | | Every asset with a Solana token |
 | `GET /v1/assets/:id` | | Price, 24h stats, issuers' tokens |
 | `GET /v1/assets/:id/chart` | `days`: 1, 7, 30 or 365 | Up to 150 price points |
