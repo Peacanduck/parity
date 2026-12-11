@@ -60,10 +60,11 @@ It is for people outside the US who already use a Solana wallet and want stock e
 - Connect and sign through Mobile Wallet Adapter, tested with the official Fake Wallet
 - Practice buys: quote, signature, server check, saved position
 - Real orders up to the unsigned transaction, and declining in the wallet
+- Portfolio, with the same stock added up across issuers
+- "Not enough funds", checked in the app and again by the API before anyone is asked to sign
 
 **Built but not proven**
 - A completed real swap. None has been signed.
-- The portfolio screen. Its calculation passed on three public wallets, but the screen needs a provider RPC key. The "not enough funds" check uses the same data.
 - Paying with SKR or SOL, and practice sells
 - `.skr` names and the Seeker Genesis Token badge, reused from the template and not tested on a Seeker
 

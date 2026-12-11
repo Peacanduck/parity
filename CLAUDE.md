@@ -61,7 +61,7 @@ Use JDK 17. Expo Go does not work, because the wallet library needs a native bui
 
 **Trading**
 - Agents never approve, sign or send a real trade. Test up to the unsigned order, and decline in the wallet.
-- Jupiter can build an order for an empty wallet, so a successful `/v1/order` does not prove the wallet has funds.
+- Jupiter can build an order for an empty wallet, so `/v1/order` checks the balance and the SOL for fees itself. Keep that check.
 - Wallets sign only; `/v1/execute` sends. Sign-and-send breaks market-maker routes, which need a second signature.
 - The region check runs on the server and uses Cloudflare's `request.cf`, never a header. If a source is unclear, block.
 - Practice mode must always work without funds, and must always be labelled as practice.
@@ -78,6 +78,7 @@ Use JDK 17. Expo Go does not work, because the wallet library needs a native bui
 - **`apps/mobile/android` is generated and ignored.** Change native settings in `app.json` or `apps/mobile/plugins`, then run prebuild again.
 - **Windows path limit.** `plugins/with-short-native-paths.js` moves native build caches to `.cxx/` at the repo root. Do not lower `CMAKE_OBJECT_PATH_MAX`: that turns off the shortening it depends on.
 - **Workers and shared promises.** `services/api/src/cache.ts` stores finished values only. A request that awaits another request's network call can hang.
+- **adb hangs when Metro is off.** A dev build on the emulator keeps retrying port 8081 through `adb reverse`, which blocks every adb command. Start Metro instead of killing adb.
 - **Solana RPC.** `api.mainnet-beta.solana.com` answers 403 to Workers. PublicNode accepts them but refuses wallet-balance lookups, so the portfolio needs a provider key.
 - **Stale `wrangler dev`.** On Windows, stopping it can leave child processes on port 8787, and old code keeps answering. Check the port if changes seem ignored.
 - **Fonts.** Each weight is its own family. Use `Txt` from `@/ui`, because `font-sans` next to `font-bold` cancels the bold.

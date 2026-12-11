@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { practiceReceiptText, type PracticeQuote } from '@parity/core'
+import { practiceReceiptText, type Portfolio, type PracticeQuote } from '@parity/core'
 import app from './index'
 import type { Env } from './env'
 import { findAsset } from './registry'
@@ -45,6 +45,108 @@ describe('region gate on /v1/order', () => {
     })
     Object.defineProperty(request, 'cf', { value: { country: 'US' } })
     expect((await app.fetch(request, env)).status).toBe(403)
+  })
+})
+
+describe('funds check on /v1/order', () => {
+  const OTHER = '9BB7Tt5uE5VdRsxA5XRqrjwNaq8XtgAUQW8czA6ymUPG'
+
+  /** Answers for Solana and Jupiter. Jupiter returns a transaction whatever the wallet holds, as it does live. */
+  function stubChain(wallet: { usdc: string; lamports: number; feePayer?: string }) {
+    const answers: Record<string, unknown> = {
+      getMultipleAccounts: { value: [{ owner: 'p', data: { parsed: { type: 'mint', info: { decimals: 8 } } } }] },
+      getBalance: { value: wallet.lamports },
+      getTokenAccountsByOwner: {
+        value: [
+          { account: { data: { parsed: { info: { mint: 'm', tokenAmount: { amount: wallet.usdc, decimals: 6 } } } } } },
+        ],
+      },
+    }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string | URL, init?: RequestInit) => {
+        if (String(url) === env.SOLANA_RPC_URL) {
+          return Response.json({ result: answers[JSON.parse(String(init?.body)).method as string] })
+        }
+        return Response.json({
+          inAmount: '10000000',
+          outAmount: '7833672',
+          transaction: 'AA==',
+          requestId: 'r',
+          signatureFeeLamports: 5000,
+          signatureFeePayer: wallet.feePayer ?? WALLET,
+          rentFeeLamports: 754475,
+          rentFeePayer: wallet.feePayer ?? WALLET,
+        })
+      }),
+    )
+  }
+  const buy = () =>
+    call('/v1/order', { body: { taker: WALLET, mint: nvidiaX, side: 'buy', usd: 10 }, cf: { country: 'ZA' } })
+
+  it('refuses a wallet that cannot pay, even though Jupiter built the order', async () => {
+    stubChain({ usdc: '9999999', lamports: 1e9 })
+    const response = await buy()
+    expect(response.status).toBe(409)
+    expect(await response.json()).toEqual({
+      error: {
+        code: 'insufficient_funds',
+        message: 'Not enough USDC. This trade needs 0.000001 USDC more than this wallet has.',
+      },
+    })
+  })
+  it('refuses when the wallet has to pay network fees and has no SOL', async () => {
+    stubChain({ usdc: '10000000', lamports: 0 })
+    expect(await errorCode(await buy())).toBe('insufficient_sol')
+  })
+  it('allows a wallet without SOL when someone else pays the fees', async () => {
+    stubChain({ usdc: '10000000', lamports: 0, feePayer: OTHER })
+    expect((await buy()).status).toBe(200)
+  })
+  it('allows a funded wallet', async () => {
+    stubChain({ usdc: '10000000', lamports: 1e7 })
+    expect((await buy()).status).toBe(200)
+  })
+})
+
+describe('/v1/portfolio', () => {
+  it('adds one stock across issuers in real shares', async () => {
+    const [first, second] = findAsset('sandisk')!.tokens
+    const scaled = {
+      extension: 'scaledUiAmountConfig',
+      state: { multiplier: '1', newMultiplier: '8', newMultiplierEffectiveTimestamp: 1 },
+    }
+    const account = (mint: string, amount: string) => ({
+      account: { data: { parsed: { info: { mint, tokenAmount: { amount, decimals: 8 } } } } },
+    })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string | URL, init?: RequestInit) => {
+        const path = String(url)
+        if (path === env.SOLANA_RPC_URL) {
+          const { method, params } = JSON.parse(String(init?.body))
+          if (method === 'getBalance') return Response.json({ result: { value: 2e9 } })
+          if (method === 'getTokenAccountsByOwner') {
+            const token2022 = params[1].programId.startsWith('Tokenz')
+            const value = token2022 ? [account(first!.mint, '50000000'), account(second!.mint, '25000000')] : []
+            return Response.json({ result: { value } })
+          }
+          const mint = { owner: 'p', data: { parsed: { type: 'mint', info: { decimals: 8, extensions: [scaled] } } } }
+          return Response.json({ result: { value: params[0].map(() => mint) } })
+        }
+        if (path.includes('simple/price')) return Response.json({ solana: { usd: 50 } })
+        if (path.includes('rwas/markets')) {
+          return Response.json([{ id: 'sandisk', tokenized_market_data: { current_price: 87 } }])
+        }
+        return Response.json({ data: { attributes: {} } })
+      }),
+    )
+    const result = (await (await call(`/v1/portfolio/${WALLET}`)).json()) as Portfolio
+    expect(result.positions).toHaveLength(1)
+    // 0.5 + 0.25 tokens at 8 shares each
+    expect(result.positions[0]).toMatchObject({ assetId: 'sandisk', units: 6, valueUsd: 522 })
+    expect(result.positions[0]!.holdings).toHaveLength(2)
+    expect(result.cash.find((c) => c.symbol === 'SOL')).toMatchObject({ amount: 2, valueUsd: 100 })
   })
 })
 

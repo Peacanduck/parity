@@ -1,4 +1,4 @@
-import type { MintInfo } from '@parity/core'
+import { rawToTokens, type MintInfo } from '@parity/core'
 import { cached } from './cache'
 import { ApiError, type Env } from './env'
 
@@ -90,7 +90,21 @@ export async function tokenBalances(env: Env, owner: string): Promise<Map<string
   return balances
 }
 
-export async function solBalance(env: Env, owner: string): Promise<number> {
+export async function solLamports(env: Env, owner: string): Promise<bigint> {
   const r = await rpc<{ value: number }>(env, 'getBalance', [owner, { commitment: 'confirmed' }])
-  return r.value / 1e9
+  return BigInt(r.value)
+}
+
+export async function solBalance(env: Env, owner: string): Promise<number> {
+  return rawToTokens(await solLamports(env, owner), 9)
+}
+
+/** How much of one token a wallet holds, in raw units. Native SOL is not counted: use solLamports. */
+export async function tokenBalance(env: Env, owner: string, mint: string): Promise<bigint> {
+  const r = await rpc<{ value: ParsedTokenAccount[] }>(env, 'getTokenAccountsByOwner', [
+    owner,
+    { mint },
+    { encoding: 'jsonParsed', commitment: 'confirmed' },
+  ])
+  return r.value.reduce((sum, { account }) => sum + BigInt(account.data.parsed.info.tokenAmount.amount), 0n)
 }

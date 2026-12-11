@@ -1,4 +1,5 @@
 import {
+  formatUnits,
   practiceReceiptText,
   rawToTokens,
   tokensToRaw,
@@ -14,11 +15,11 @@ import { cors } from 'hono/cors'
 import { assetChart, assetMarket, listAssets, onchainStats, solPrice } from './coingecko'
 import { compareAsset } from './compare'
 import { ApiError, type Env } from './env'
-import { execute, order, PAY_TOKENS, type PayToken } from './jupiter'
+import { execute, order, PAY_TOKENS, takerFeeLamports, type PayToken } from './jupiter'
 import { portfolio } from './portfolio'
 import { findAsset, findToken, issuerCount } from './registry'
 import { decodeAddress, fromBase64, seal, verifySeal, verifyWalletSignature } from './signing'
-import { mintInfos } from './solana'
+import { mintInfos, solLamports, tokenBalance } from './solana'
 
 type App = { Bindings: Env }
 const app = new Hono<App>()
@@ -166,17 +167,37 @@ app.post('/v1/order', async (c) => {
   }
 
   const [inputMint, outputMint] = side === 'buy' ? [pay.mint, token.mint] : [token.mint, pay.mint]
-  const result = await order(c.env, inputMint, outputMint, amount, taker)
+  const spendsSol = inputMint === PAY_TOKENS.SOL.mint
+  const [result, lamports, held] = await Promise.all([
+    order(c.env, inputMint, outputMint, amount, taker),
+    solLamports(c.env, taker),
+    spendsSol ? null : tokenBalance(c.env, taker, inputMint),
+  ])
   if (!result) {
     throw new ApiError(409, 'no_route', 'No one is quoting this trade right now. Try another issuer or amount.')
   }
-  if (!result.transaction) {
-    const needed = side === 'buy' ? payWith : token.symbol.toUpperCase()
+
+  // Jupiter builds market-maker orders even for empty wallets, so check before anyone is asked to sign.
+  const fees = takerFeeLamports(result, taker)
+  const spendSymbol = side === 'buy' ? payWith : token.symbol.toUpperCase()
+  const needs = BigInt(amount) + (spendsSol ? fees : 0n)
+  const has = held ?? lamports
+  if (has < needs) {
+    // Rounded up, so a tiny gap never reads as zero. Left out for sales: token counts can differ from share counts.
+    const short = Math.ceil(rawToTokens(needs - has, pay.decimals) * 1e6) / 1e6
+    const detail =
+      side === 'buy' ? ` This trade needs ${formatUnits(short)} ${spendSymbol} more than this wallet has.` : ''
+    throw new ApiError(409, 'insufficient_funds', `Not enough ${spendSymbol}.${detail}`)
+  }
+  if (!spendsSol && lamports < fees) {
     throw new ApiError(
       409,
-      'cannot_build',
-      result.errorCode === 1 || !result.errorMessage ? `Not enough ${needed} for this trade.` : result.errorMessage,
+      'insufficient_sol',
+      `This trade needs about ${formatUnits(rawToTokens(fees, 9))} SOL for network fees. Add a little SOL and try again.`,
     )
+  }
+  if (!result.transaction) {
+    throw new ApiError(409, 'cannot_build', result.errorMessage || 'This trade could not be prepared. Try again.')
   }
 
   const tokens = rawToTokens(side === 'buy' ? result.outAmount : result.inAmount, info.decimals)

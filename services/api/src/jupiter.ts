@@ -17,6 +17,12 @@ export interface JupiterOrder {
   router?: string
   feeBps?: number
   gasless?: boolean
+  signatureFeeLamports?: number
+  signatureFeePayer?: string | null
+  prioritizationFeeLamports?: number
+  prioritizationFeePayer?: string | null
+  rentFeeLamports?: number
+  rentFeePayer?: string | null
   transaction: string | null
   requestId: string
   errorCode?: number
@@ -53,6 +59,16 @@ export function quote(env: Env, inputMint: string, outputMint: string, amount: s
 
 export function order(env: Env, inputMint: string, outputMint: string, amount: string, taker: string) {
   return requestOrder(env, { inputMint, outputMint, amount, taker })
+}
+
+/** SOL the taker itself has to pay on top of the trade. Zero when a market maker or Jupiter covers it. */
+export function takerFeeLamports(result: JupiterOrder, taker: string): bigint {
+  const fees = [
+    [result.signatureFeePayer, result.signatureFeeLamports],
+    [result.prioritizationFeePayer, result.prioritizationFeeLamports],
+    [result.rentFeePayer, result.rentFeeLamports],
+  ] as const
+  return fees.reduce((sum, [payer, lamports]) => (payer === taker ? sum + BigInt(lamports ?? 0) : sum), 0n)
 }
 
 export interface ExecuteResult {
