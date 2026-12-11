@@ -65,10 +65,14 @@ It is for people outside the US who already use a Solana wallet and want stock e
 
 **Live on Cloudflare**
 - The API at https://parityapp.pydigital.xyz, with all four keys set and every read route passing the smoke test
-- The app-link file. Google's checker accepts it; a wallet has not checked it yet, because that needs the release build.
+- The app-link file. The Fake Wallet shows "Verification successful" for the release build.
+
+**Signed release APK, tested on an emulator without a dev server**
+- 84 MB, arm64-v8a and x86_64, calls the live API, passes the secrets check
+- Compare, connect, practice buy, portfolio, declining in the wallet, and going offline and back all work
+- Not yet tested on a real phone or the Seeker
 
 **Built but not proven**
-- The signed release APK (84 MB, arm64-v8a and x86_64). It passed the secrets check and points at the live API, but has not been installed yet.
 - A completed real swap. None has been signed.
 - Paying with SKR or SOL, and practice sells
 - `.skr` names and the Seeker Genesis Token badge, reused from the template and not tested on a Seeker
