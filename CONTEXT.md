@@ -64,10 +64,11 @@ It is for people outside the US who already use a Solana wallet and want stock e
 - "Not enough funds", checked in the app and again by the API before anyone is asked to sign
 
 **Live on Cloudflare**
-- The API, with all four keys set and every read route passing the smoke test
+- The API at https://parityapp.pydigital.xyz, with all four keys set and every read route passing the smoke test
 - The app-link file. Google's checker accepts it; a wallet has not checked it yet, because that needs the release build.
 
 **Built but not proven**
+- The signed release APK (84 MB, arm64-v8a and x86_64). It passed the secrets check and points at the live API, but has not been installed yet.
 - A completed real swap. None has been signed.
 - Paying with SKR or SOL, and practice sells
 - `.skr` names and the Seeker Genesis Token badge, reused from the template and not tested on a Seeker
@@ -75,7 +76,7 @@ It is for people outside the US who already use a Solana wallet and want stock e
 **Not started**
 - Seeker Connect
 - Price alerts with a pre-filled trade
-- Signed release APK, app icon, README, screenshots, video
+- App icon, README, screenshots, video
 - Privacy and terms pages
 - Web app: read-only pages first, then trading
 

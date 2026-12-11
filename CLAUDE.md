@@ -47,6 +47,16 @@ cd .. && npx expo start --dev-client
 
 Use JDK 17. Expo Go does not work, because the wallet library needs a native build.
 
+### Release APK
+
+```sh
+cd apps/mobile/android
+NODE_ENV=production ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64 -PparityKeystore=<path to keystore.properties>
+node ../../../scripts/check-apk-secrets.mjs app/build/outputs/apk/release/app-release.apk
+```
+
+The keystore lives outside the repo. Without `-PparityKeystore` the build uses the debug key, and wallets can't verify the app. Uninstall a debug build before installing a release one, because the keys differ.
+
 ## Rules
 
 **Keys**
@@ -75,7 +85,7 @@ Use JDK 17. Expo Go does not work, because the wallet library needs a native bui
 
 ## Gotchas
 
-- **`apps/mobile/android` is generated and ignored.** Change native settings in `app.json` or `apps/mobile/plugins`, then run prebuild again.
+- **`apps/mobile/android` is generated and ignored.** Change native settings in `app.json` or `apps/mobile/plugins`, then run prebuild again. If it fails with `EBUSY`, Metro or Android Studio has the folder open: add `--no-clean`.
 - **Windows path limit.** `plugins/with-short-native-paths.js` moves native build caches to `.cxx/` at the repo root. Do not lower `CMAKE_OBJECT_PATH_MAX`: that turns off the shortening it depends on.
 - **Workers and shared promises.** `services/api/src/cache.ts` stores finished values only. A request that awaits another request's network call can hang.
 - **adb hangs when Metro is off.** A dev build on the emulator keeps retrying port 8081 through `adb reverse`, which blocks every adb command. Start Metro instead of killing adb.

@@ -42,7 +42,8 @@
       ],
       "expo-status-bar",
       "expo-font",
-      "./plugins/with-short-native-paths"
+      "./plugins/with-short-native-paths",
+      "./plugins/with-release-signing"
     ],
     "scheme": "parity",
     "slug": "parity",

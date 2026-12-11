@@ -30,6 +30,8 @@ Code: `packages/core/src/price.ts`.
 
 ## Parity API
 
+Live at https://parityapp.pydigital.xyz. The domain is attached in the Cloudflare dashboard, not in `wrangler.jsonc`.
+
 Errors look like `{ "error": { "code", "message" } }`, and `message` is written for users.
 
 | Route | Input | Returns |
@@ -55,7 +57,7 @@ Errors look like `{ "error": { "code", "message" } }`, and `message` is written 
 | `SOLANA_RPC_URL` | Yes | Must accept Cloudflare Workers and wallet-balance lookups, for example Helius |
 | `QUOTE_SIGNING_SECRET` | Yes | At least 32 random characters |
 | `JUPITER_API_KEY` | For real use | Without it, about one quote every two seconds |
-| `EXPO_PUBLIC_API_URL` | For release builds | Set when building the app. Public, so never a key. |
+| `EXPO_PUBLIC_API_URL` | No | Overrides the app's API address. Without it, dev builds use localhost and release builds use the live API. Public, so never a key. |
 
 ### Limits
 

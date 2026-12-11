@@ -1,11 +1,16 @@
+const LIVE_API = 'https://parityapp.pydigital.xyz'
+
 /**
  * The Parity API holds every key. The app only ever knows its address.
  * In development, `adb reverse tcp:8787 tcp:8787` makes localhost reach your computer.
  */
-export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8787').replace(/\/$/, '')
+export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? (__DEV__ ? 'http://localhost:8787' : LIVE_API)).replace(
+  /\/$/,
+  '',
+)
 
 /**
- * Shown by wallets when asking for approval. It must be https: Seeker's wallet can end the
- * session for a custom scheme. `.example` is a reserved domain used until the API is deployed.
+ * Wallets show this when asking for approval, and read its /.well-known/assetlinks.json to verify the app.
+ * It must be https: Seeker's wallet can end the session for a custom scheme.
  */
-export const IDENTITY_URI = API_URL.startsWith('https://') ? API_URL : 'https://parity.example'
+export const IDENTITY_URI = LIVE_API
