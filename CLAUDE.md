@@ -80,6 +80,7 @@ Use JDK 17. Expo Go does not work, because the wallet library needs a native bui
 - **Workers and shared promises.** `services/api/src/cache.ts` stores finished values only. A request that awaits another request's network call can hang.
 - **adb hangs when Metro is off.** A dev build on the emulator keeps retrying port 8081 through `adb reverse`, which blocks every adb command. Start Metro instead of killing adb.
 - **Solana RPC.** `api.mainnet-beta.solana.com` answers 403 to Workers. PublicNode accepts them but refuses wallet-balance lookups, so the portfolio needs a provider key.
+- **Live API.** Deploy from `services/api` with `npm run deploy`, and ask first. `QUOTE_SIGNING_SECRET` differs between live and local, so an order or practice quote from one is refused by the other.
 - **Stale `wrangler dev`.** On Windows, stopping it can leave child processes on port 8787, and old code keeps answering. Check the port if changes seem ignored.
 - **Fonts.** Each weight is its own family. Use `Txt` from `@/ui`, because `font-sans` next to `font-bold` cancels the bold.
 - **Wallet identity.** The app's identity address must be `https`. Seeker's wallet can end the session for a custom scheme.

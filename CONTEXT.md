@@ -63,13 +63,16 @@ It is for people outside the US who already use a Solana wallet and want stock e
 - Portfolio, with the same stock added up across issuers
 - "Not enough funds", checked in the app and again by the API before anyone is asked to sign
 
+**Live on Cloudflare**
+- The API, with all four keys set and every read route passing the smoke test
+- The app-link file. Google's checker accepts it; a wallet has not checked it yet, because that needs the release build.
+
 **Built but not proven**
 - A completed real swap. None has been signed.
 - Paying with SKR or SOL, and practice sells
 - `.skr` names and the Seeker Genesis Token badge, reused from the template and not tested on a Seeker
 
 **Not started**
-- API deployment, and the app-link file that lets wallets verify the app
 - Seeker Connect
 - Price alerts with a pre-filled trade
 - Signed release APK, app icon, README, screenshots, video
@@ -81,6 +84,7 @@ If time runs short, cut in this order: web trading, alerts, SKR payment, selling
 ## Known limits
 
 - USDC is treated as exactly $1.
+- Cloudflare's free plan allows 10 ms of processing per request. A first portfolio load uses about 25 to 60 ms. None has been refused so far, but if "error 1102" appears, move to the paid plan.
 - Jupiter's free key is shared by all users. See [REFERENCE.md](REFERENCE.md#limits).
 - Practice trades are saved only on the phone.
 - The region lists are a good-faith copy of published terms, not legal advice.

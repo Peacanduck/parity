@@ -64,7 +64,7 @@ Errors look like `{ "error": { "code", "message" } }`, and `message` is written 
 | CoinGecko, our key | 500 calls a minute, 500,000 a month |
 | Jupiter, free key | 1 call a second on a 60-second window, shared by all users |
 | Jupiter calls per comparison | One per tradable issuer, usually 3 |
-| Our limit per visitor | 30 quote requests a minute |
+| Our limit per visitor | 30 quote requests a minute. Cloudflare applies it loosely: in a live test it began after about 45. |
 | Trade size | $1 to $10,000 |
 | Practice quote lifetime | 2 minutes |
 | Price move that cancels a real buy | 1% worse than shown |
