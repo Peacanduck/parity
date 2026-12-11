@@ -1,0 +1,14 @@
+{
+  "name": "parity",
+  "private": true,
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "setup": "npx -y npm@11 --prefix packages/core install && npx -y npm@11 --prefix services/api install && npx -y npm@11 --prefix apps/mobile install",
+    "test": "npm --prefix packages/core test && npm --prefix services/api test",
+    "typecheck": "npm --prefix packages/core run typecheck && npm --prefix services/api run typecheck && npm --prefix apps/mobile run typecheck",
+    "api": "npm --prefix services/api run dev",
+    "registry": "node scripts/build-registry.mjs"
+  }
+}

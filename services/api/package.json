@@ -1,0 +1,22 @@
+{
+  "name": "@parity/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8787",
+    "deploy": "wrangler deploy",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@parity/core": "file:../../packages/core",
+    "hono": "^4.9.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250900.0",
+    "typescript": "~6.0.3",
+    "vitest": "^4.0.0",
+    "wrangler": "^4.40.0"
+  }
+}

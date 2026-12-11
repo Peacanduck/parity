@@ -1,0 +1,62 @@
+import { compare, tokensToRaw, unitsPerToken, type Comparison, type RowInput, type Side } from '@parity/core'
+import { assetMarket, onchainStats } from './coingecko'
+import type { Env } from './env'
+import { PAY_TOKENS, quote } from './jupiter'
+import type { RegistryAsset } from './registry'
+import { mintInfos } from './solana'
+
+const USDC = PAY_TOKENS.USDC
+
+export async function compareAsset(env: Env, asset: RegistryAsset, side: Side, usd: number): Promise<Comparison> {
+  const mints = asset.tokens.map((t) => t.mint)
+  const [market, infos, pools] = await Promise.all([
+    assetMarket(env, asset.id),
+    mintInfos(env, mints),
+    onchainStats(env, mints),
+  ])
+  const referencePrice = market.data?.current_price ?? null
+  const now = Date.now()
+
+  const inputs = await Promise.all(
+    asset.tokens.map(async (token): Promise<RowInput> => {
+      const mint = infos.get(token.mint) ?? null
+      const stats = pools.get(token.mint)
+      const base = {
+        token,
+        mint,
+        pool: { liquidityUsd: stats?.liquidityUsd ?? null, volume24hUsd: stats?.volume24hUsd ?? null },
+      }
+      // Don't spend shared Jupiter quota on tokens nobody can trade.
+      if (!mint || mint.paused || mint.defaultFrozen) return { ...base, quote: null }
+
+      if (side === 'buy') {
+        const q = await quote(env, USDC.mint, token.mint, tokensToRaw(usd, USDC.decimals))
+        return {
+          ...base,
+          quote: q && {
+            usd,
+            tokenAmountRaw: q.outAmount,
+            priceImpactPct: q.priceImpact ?? null,
+            router: q.router ?? null,
+          },
+        }
+      }
+
+      // Selling: size the trade from the reference price, then see how much USDC it really returns.
+      if (!referencePrice) return { ...base, quote: null }
+      const tokens = usd / referencePrice / unitsPerToken(token.issuerId, mint, now / 1000)
+      const raw = tokensToRaw(tokens, mint.decimals)
+      const q = raw === '0' ? null : await quote(env, token.mint, USDC.mint, raw)
+      return {
+        ...base,
+        quote: q && {
+          usd: Number(q.outAmount) / 10 ** USDC.decimals,
+          tokenAmountRaw: raw,
+          priceImpactPct: q.priceImpact ?? null,
+          router: q.router ?? null,
+        },
+      }
+    }),
+  )
+  return compare(asset.id, inputs, { side, usd, referencePrice, nowMs: now })
+}

@@ -1,0 +1,135 @@
+# Reference
+
+Facts to look up. Outside facts were checked on 11 December 2026.
+
+## Price formula
+
+```
+price per share = USD paid / (tokens received × shares per token)
+```
+
+| Input | Source |
+|---|---|
+| Tokens received | Jupiter `GET /swap/v2/order` without a `taker` (quote only) |
+| Shares per token | The mint's `scaledUiAmountConfig`: `newMultiplier` once `newMultiplierEffectiveTimestamp` has passed, otherwise `multiplier`. No config means 1. |
+| Metals | Ounces per token. VNX gold is per gram, so 1 / 31.1034768. |
+| Reference | CoinGecko `/rwas/{id}`, `tokenized_market_data.current_price` |
+
+Code: `packages/core/src/price.ts`.
+
+### Row status
+
+| Status | Meaning | Ranked |
+|---|---|---|
+| `tradable` | Live quote within 5% of the reference | Yes |
+| `unverified` | More than 5% away, or no reference | No |
+| `not_comparable` | Pre-IPO token with its own units | No |
+| `no_quote` | No route at this size | No |
+| `paused` | Issuer paused the mint | No |
+| `approval_required` | New accounts start frozen until the issuer approves (Securitize) | No |
+
+## Parity API
+
+Errors look like `{ "error": { "code", "message" } }`, and `message` is written for users.
+
+| Route | Input | Returns |
+|---|---|---|
+| `GET /v1/assets` | | Every asset with a Solana token |
+| `GET /v1/assets/:id` | | Price, 24h stats, issuers' tokens |
+| `GET /v1/assets/:id/chart` | `days`: 1, 7, 30 or 365 | Up to 150 price points |
+| `GET /v1/assets/:id/compare` | `side`, `usd` | Ranked issuers, plus whether each can be traded from the caller's region |
+| `GET /v1/portfolio/:wallet` | | Positions grouped by stock, and USDC, SOL and SKR balances |
+| `POST /v1/order` | `taker`, `mint`, `side`, `payWith`, and `usd` (buy) or `tokenAmountRaw` (sell) | Unsigned transaction and `orderToken` |
+| `POST /v1/execute` | `signedTransaction`, `requestId`, `orderToken` | Jupiter's result |
+| `POST /v1/practice/quote` | `wallet`, `mint`, `side`, `usd` | Quote, message to sign, `token` |
+| `POST /v1/practice/confirm` | `quote`, `token`, `signature` | Confirmed practice fill |
+
+`orderToken` and `token` are HMACs, so only orders and quotes issued by this API are accepted.
+
+### Settings
+
+| Name | Needed | Notes |
+|---|---|---|
+| `COIN_GECKO_API` | Yes | Pro key, sent as `x-cg-pro-api-key` |
+| `SOLANA_RPC_URL` | Yes | Must accept Cloudflare Workers and wallet-balance lookups, for example Helius |
+| `QUOTE_SIGNING_SECRET` | Yes | At least 32 random characters |
+| `JUPITER_API_KEY` | For real use | Without it, about one quote every two seconds |
+| `EXPO_PUBLIC_API_URL` | For release builds | Set when building the app. Public, so never a key. |
+
+### Limits
+
+| What | Value |
+|---|---|
+| CoinGecko, our key | 500 calls a minute, 500,000 a month |
+| Jupiter, free key | 1 call a second on a 60-second window, shared by all users |
+| Jupiter calls per comparison | One per tradable issuer, usually 3 |
+| Our limit per visitor | 30 quote requests a minute |
+| Trade size | $1 to $10,000 |
+| Practice quote lifetime | 2 minutes |
+| Price move that cancels a real buy | 1% worse than shown |
+
+| Cached | Seconds |
+|---|---|
+| Quotes | 10 |
+| One asset, SOL price | 30 |
+| Asset list, pool data, mint data | 60 |
+| Charts | 120 |
+
+## CoinGecko endpoints used
+
+Base: `https://pro-api.coingecko.com/api/v3`
+
+| Endpoint | Used for |
+|---|---|
+| `/rwas/markets` | Discover list, portfolio prices, registry |
+| `/rwas/{id}` | Asset page, reference price, registry |
+| `/rwas/{id}/market_chart` | Price history |
+| `/onchain/simple/networks/solana/token_price/{mints}` | Pool liquidity and volume, SKR and pre-IPO prices |
+| `/simple/price` | SOL price |
+
+Credit, per the [attribution guide](https://brand.coingecko.com/resources/attribution-guide):
+- "Data provided by Coingecko", linked to https://www.coingecko.com
+- "On-chain data provided by GeckoTerminal", linked to https://www.geckoterminal.com
+
+## Solana addresses (mainnet)
+
+| What | Address |
+|---|---|
+| USDC | `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v` |
+| Wrapped SOL | `So11111111111111111111111111111111111111112` |
+| SKR | `SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3` |
+| Seeker Genesis Token group | `GT22s89nU4iWFkNXj1Bw6uYhJJWDRPpShHt4Bk8f99Te` |
+| Token program | `TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA` |
+| Token-2022 program | `TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb` |
+| NVIDIA xStock, handy for testing | `Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh` |
+
+## Regions
+
+The full lists are in `packages/core/src/regions.ts`.
+
+| Party | Excludes | Source |
+|---|---|---|
+| Jupiter, every swap | US, Singapore, and sanctioned places. Its "Republic of China" is ambiguous, so China and Taiwan are both blocked. | [Terms](https://developers.jup.ag/docs/legal/terms-of-use.md) |
+| Ondo | US, Canada, and others. Also the EEA, UK, Switzerland, Hong Kong, Singapore, Malaysia and Brazil, which are for professional investors only. | [Eligibility](https://docs.ondo.finance/ondo-global-markets/eligibility) |
+| xStocks | US, UK, and others | [Restricted countries](https://assets.backed.fi/legal-documentation/restricted-countries) |
+| Backpack | US, UK, UAE, Japan, EU. Canada and New Zealand are not served yet. | [Eligibility](https://support.backpack.exchange/backpack-securities/eligibility-and-access.md) |
+| Everyone else | Practice only until their terms are reviewed | |
+
+## App links for testing
+
+```
+parity://asset/sandisk
+parity://trade/nvidia?mint=<mint>&side=buy&usd=100
+exp+parity://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081
+```
+
+Test wallet: `fakewallet-v1-release.apk` from the [Mobile Wallet Adapter releases](https://github.com/solana-mobile/mobile-wallet-adapter/releases).
+
+## Outside docs
+
+- [Hackathon listing, Seeker track](https://superteam.fun/earn/listing/long-tail-seeker-mobile-apps-with-coingecko-data/)
+- [CoinGecko RWA endpoints](https://docs.coingecko.com/reference/rwa-overview.md)
+- [Jupiter: order and execute](https://developers.jup.ag/docs/swap/order-and-execute.md) and [rate limits](https://developers.jup.ag/docs/portal/rate-limits.md)
+- [Solana Mobile docs](https://docs.solanamobile.com), [Seeker Connect](https://docs.solanamobile.com/solana-mobile-stack/seeker-connect.md), [Genesis Token](https://docs.solanamobile.com/solana-mobile-stack/seeker-genesis-token.md), [SKR](https://docs.solanamobile.com/solana-mobile-stack/skr.md)
+- [dApp Store submission](https://docs.solanamobile.com/dapp-store/submit-new-app.md)
+- [xStocks dividends and splits](https://docs.xstocks.fi/docs/dividends-and-stock-splits)
