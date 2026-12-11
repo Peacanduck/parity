@@ -1,11 +1,9 @@
 import type { PracticeQuote, Side } from '@parity/core'
-import { getBase64Decoder, getBase64EncodedWireTransaction, getBase64Encoder, getTransactionDecoder } from '@solana/kit'
-import type { useMobileWallet } from '@wallet-ui/react-native-kit'
+import { getBase64Decoder, getBase64Encoder } from '@solana/kit'
 
 import { addPracticeFill } from '@/features/trade/practice-store'
+import type { Wallet } from '@/features/wallet/data-access/use-wallet'
 import { api, type PayToken } from '@/lib/api'
-
-type Wallet = ReturnType<typeof useMobileWallet>
 
 /** Refuse a real order whose price is this much worse than the one on screen. */
 const MAX_PRICE_MOVE_PCT = 1
@@ -18,11 +16,11 @@ export async function practiceTrade(input: {
   address: string
   mint: string
   side: Side
-  signMessages: Wallet['signMessages']
+  signMessage: Wallet['signMessage']
   usd: number
 }): Promise<TradeResult> {
   const offer = await api.practiceQuote({ mint: input.mint, side: input.side, usd: input.usd, wallet: input.address })
-  const signed = await input.signMessages(new TextEncoder().encode(offer.message))
+  const signed = await input.signMessage(new TextEncoder().encode(offer.message))
   const fill = await api.practiceConfirm({
     quote: offer.quote,
     signature: getBase64Decoder().decode(signed),
@@ -43,7 +41,7 @@ export async function realTrade(input: {
   /** Units on screen when the user pressed the button, for the same order size. */
   expectedUnits: number
   side: Side
-  signTransactions: Wallet['signTransactions']
+  signTransaction: Wallet['signTransaction']
   tokenAmountRaw?: string
   usd?: number
 }): Promise<TradeResult> {
@@ -59,12 +57,11 @@ export async function realTrade(input: {
     throw new Error('The price moved against you before the order was ready. Check the new price and try again.')
   }
 
-  const transaction = getTransactionDecoder().decode(getBase64Encoder().encode(order.transaction))
-  const signed = await input.signTransactions(transaction)
+  const signed = await input.signTransaction(new Uint8Array(getBase64Encoder().encode(order.transaction)))
   const result = await api.execute({
     orderToken: order.orderToken,
     requestId: order.requestId,
-    signedTransaction: getBase64EncodedWireTransaction(signed),
+    signedTransaction: getBase64Decoder().decode(signed),
   })
   if (result.status !== 'Success' || !result.signature) {
     throw new Error(describeFailure(result.code))
@@ -86,17 +83,4 @@ function describeFailure(code: number) {
     return 'The issuer’s market maker turned this trade down. Nothing was traded. Try again or pick another issuer.'
   if (code === -1000 || code === -2000) return 'The trade didn’t go through on Solana. Nothing was traded. Try again.'
   return 'We couldn’t confirm this trade. Check your wallet’s activity before trying again.'
-}
-
-export function isWalletCancel(error: unknown) {
-  const text = error instanceof Error ? `${error.name} ${error.message}` : String(error)
-  const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : ''
-  return /cancel|declin|reject|not signed/i.test(text) || code === 'ERROR_ASSOCIATION_CANCELLED'
-}
-
-export function isNoWallet(error: unknown) {
-  const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : ''
-  return (
-    code === 'ERROR_WALLET_NOT_FOUND' || (error instanceof Error && /no.*wallet|wallet.*not found/i.test(error.message))
-  )
 }

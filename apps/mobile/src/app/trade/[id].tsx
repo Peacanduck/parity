@@ -1,6 +1,5 @@
 import { formatPct, formatUnits, formatUsd, type Side } from '@parity/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import { Button } from 'heroui-native/button'
 import { cn } from 'heroui-native/utils'
@@ -10,8 +9,10 @@ import { useMMKVBoolean, useMMKVString } from 'react-native-mmkv'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { unitName, useComparison } from '@/features/market/issuer-comparison'
-import { isNoWallet, isWalletCancel, practiceTrade, realTrade, type TradeResult } from '@/features/trade/execute-trade'
+import { practiceTrade, realTrade, type TradeResult } from '@/features/trade/execute-trade'
 import { usePracticePositions } from '@/features/trade/practice-store'
+import { useWallet } from '@/features/wallet/data-access/use-wallet'
+import { isNoWallet, isWalletCancel } from '@/features/wallet/util/wallet-errors'
 import { api, type PayToken } from '@/lib/api'
 import { storage } from '@/lib/storage'
 import { DataSource, Notice, Segmented, Txt } from '@/ui'
@@ -24,7 +25,7 @@ export default function TradeScreen() {
   const side: Side = params.side === 'sell' ? 'sell' : 'buy'
   const insets = useSafeAreaInsets()
   const queryClient = useQueryClient()
-  const wallet = useMobileWallet()
+  const wallet = useWallet()
   const address = wallet.account?.address
 
   const [amount, setAmount] = useState(params.usd ?? '100')
@@ -60,7 +61,7 @@ export default function TradeScreen() {
     mutationFn: async (): Promise<TradeResult> => {
       if (!address || !row?.units || !row.tokenAmountRaw) throw new Error('Wait for a live price, then try again.')
       if (mode === 'practice') {
-        return practiceTrade({ address, mint: row.mint, side, signMessages: wallet.signMessages, usd })
+        return practiceTrade({ address, mint: row.mint, side, signMessage: wallet.signMessage, usd })
       }
       // Selling "all" can round a hair above the balance, so never ask for more than is held.
       const sellRaw =
@@ -75,7 +76,7 @@ export default function TradeScreen() {
         mint: row.mint,
         payWith,
         side,
-        signTransactions: wallet.signTransactions,
+        signTransaction: wallet.signTransaction,
         tokenAmountRaw: sellRaw,
         usd: side === 'buy' ? usd : undefined,
       })

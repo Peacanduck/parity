@@ -1,6 +1,5 @@
 import { formatPct, formatUnits, formatUsd, type Position } from '@parity/core'
 import { useQuery } from '@tanstack/react-query'
-import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { useRouter } from 'expo-router'
 import { Button } from 'heroui-native/button'
 import { cn } from 'heroui-native/utils'
@@ -8,14 +7,15 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from '
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { usePracticePositions, type PracticePosition } from '@/features/trade/practice-store'
-import { WalletUiConnectButton } from '@/features/wallet/ui/wallet-ui-connect-button'
+import { useWallet } from '@/features/wallet/data-access/use-wallet'
+import { WalletUiConnect } from '@/features/wallet/ui/wallet-ui-connect'
 import { WalletFeatureAccount } from '@/features/wallet/wallet-feature-account'
 import { api } from '@/lib/api'
 import { AssetIcon, changeClass, DataSource, Notice, Txt } from '@/ui'
 
 export default function PortfolioScreen() {
   const insets = useSafeAreaInsets()
-  const wallet = useMobileWallet()
+  const wallet = useWallet()
   const address = wallet.account?.address
   const { data, error, isRefetching, refetch } = useQuery({
     enabled: !!address,
@@ -42,9 +42,7 @@ export default function PortfolioScreen() {
           <Txt className="text-muted">
             Connect a Solana wallet to add up the same stock across issuers, and to place practice or real trades.
           </Txt>
-          <WalletUiConnectButton connect={wallet.connect} size="lg">
-            Connect wallet
-          </WalletUiConnectButton>
+          <WalletUiConnect wallet={wallet} />
         </View>
       ) : (
         <>

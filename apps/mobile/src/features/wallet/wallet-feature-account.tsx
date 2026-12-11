@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { Account } from '@wallet-ui/react-native-kit'
 import { Card } from 'heroui-native/card'
 import { Chip } from 'heroui-native/chip'
 import { useToast } from 'heroui-native/toast'
@@ -9,12 +8,19 @@ import { Pressable, View } from 'react-native'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { useGetPrimarySkrDomain } from '@/features/wallet/data-access/use-get-primary-skr-domain'
 import { useHasSeekerGenesisToken } from '@/features/wallet/data-access/use-has-seeker-genesis-token'
+import type { WalletAccount } from '@/features/wallet/data-access/use-wallet'
 import { ellipsify } from '@/features/wallet/util/ellipsify'
 import { formatError } from '@/features/wallet/util/format-error'
 
 const WALLET_DISCONNECT_TOAST_ID = 'wallet-disconnect-error'
 
-export function WalletFeatureAccount({ account, disconnect }: { account: Account; disconnect: () => Promise<void> }) {
+export function WalletFeatureAccount({
+  account,
+  disconnect,
+}: {
+  account: WalletAccount
+  disconnect: () => Promise<void>
+}) {
   const label = account.label ?? 'Mobile wallet'
   const { colors } = useTheme()
   const { toast } = useToast()

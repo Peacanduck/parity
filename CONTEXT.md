@@ -70,15 +70,17 @@ It is for people outside the US who already use a Solana wallet and want stock e
 **Signed release APK, tested on an emulator without a dev server**
 - 84 MB, arm64-v8a and x86_64, calls the live API, passes the secrets check
 - Compare, connect, practice buy, portfolio, declining in the wallet, and going offline and back all work
-- Not yet tested on a real phone or the Seeker
+
+**Proven on a real Seeker**
+- Connect, practice buy, and a real $10 NVIDIA buy signed in the Seeker's own wallet, which then shows in Portfolio
 
 **Built but not proven**
-- A completed real swap. None has been signed.
+- A real sell
+- Seeker Connect. Added, and the app still works on other phones, but the "Connect with Seeker" button has not been tried on a Seeker yet.
 - Paying with SKR or SOL, and practice sells
 - `.skr` names and the Seeker Genesis Token badge, reused from the template and not tested on a Seeker
 
 **Not started**
-- Seeker Connect
 - Price alerts with a pre-filled trade
 - App icon, README, screenshots, video
 - Privacy and terms pages

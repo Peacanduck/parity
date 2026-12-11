@@ -93,5 +93,7 @@ The keystore lives outside the repo. Without `-PparityKeystore` the build uses t
 - **Live API.** Deploy from `services/api` with `npm run deploy`, and ask first. `QUOTE_SIGNING_SECRET` differs between live and local, so an order or practice quote from one is refused by the other.
 - **Stale `wrangler dev`.** On Windows, stopping it can leave child processes on port 8787, and old code keeps answering. Check the port if changes seem ignored.
 - **Fonts.** Each weight is its own family. Use `Txt` from `@/ui`, because `font-sans` next to `font-bold` cancels the bold.
+- **Wallets.** Use `useWallet` in `features/wallet/data-access`, never `useMobileWallet` directly. It picks Seeker Connect on a Seeker and Mobile Wallet Adapter elsewhere.
+- **Wallet logs.** The wallet library writes connection tokens to logcat, even in release builds. Delete any log you save.
 - **Wallet identity.** The app's identity address must be `https`. Seeker's wallet can end the session for a custom scheme.
 - **Returning from the wallet.** The first request afterwards sometimes failed, so `src/lib/api.ts` retries. Keep every route safe to repeat.
