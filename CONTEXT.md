@@ -73,13 +73,13 @@ It is for people outside the US who already use a Solana wallet and want stock e
 
 **Proven on a real Seeker**
 - Connect, practice buy, and a real $10 NVIDIA buy signed in the Seeker's own wallet, which then shows in Portfolio
+- Seeker Connect: "Connect with Seeker" goes straight to the Seeker's wallet, and "Use another wallet" offers Phantom and Jupiter
+- The `.skr` name and the "Seeker verified" Genesis Token badge
 
 **Built but not proven**
-- Amount slider and exact amounts in dollars or shares. Tested in practice mode against a local API. The live API needs a deploy before the next release build, because the old one ignores exact share amounts.
+- Amount slider and exact amounts in dollars or shares. Tested in practice mode; the live API supports it. Not yet used for a real trade.
 - A real sell
-- Seeker Connect. Added, and the app still works on other phones, but the "Connect with Seeker" button has not been tried on a Seeker yet.
 - Paying with SKR or SOL, and practice sells
-- `.skr` names and the Seeker Genesis Token badge, reused from the template and not tested on a Seeker
 
 **Not started**
 - Price alerts with a pre-filled trade
