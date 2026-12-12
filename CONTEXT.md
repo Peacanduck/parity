@@ -83,6 +83,7 @@ It is for people outside the US who already use a Solana wallet and want stock e
 
 **Live on Cloudflare**
 - The API at https://parityapp.pydigital.xyz, with all four keys set and every read route passing the smoke test
+- Only that domain answers: the workers.dev address and preview links are off (12 December). The icon, privacy and terms pages, and the clearer "not enough funds" errors are live.
 - The app-link file. The Fake Wallet shows "Verification successful" for the release build.
 
 **Signed release APK, tested on an emulator without a dev server**
@@ -115,8 +116,7 @@ It is for people outside the US who already use a Solana wallet and want stock e
 
 **Not started**
 - Video
-- Public GitHub repo and a GitHub release with the APK. Ready to push: history checked for secrets on 12 December (clean, commits use the GitHub noreply address). Release notes, the video shot list and the APK are in `dist/`, which git ignores. Ask before pushing or making anything public.
-- The live API lacks commit e4062e7 (clearer errors when Jupiter refuses a wallet that can't pay). Deploy it, after asking.
+- Public GitHub repo and a GitHub release with the APK. The user created the repo and pushes it themselves. Ready to push: history checked for secrets on 12 December (clean, commits use the GitHub noreply address). Release notes, the video shot list and the APK are in `dist/`, which git ignores. Ask before pushing or making anything public.
 - Web app: read-only pages first, then trading
 
 If time runs short, cut in this order: web trading, SKR payment, selling. Never cut the comparison, practice mode, or testing the release APK.
