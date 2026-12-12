@@ -61,6 +61,8 @@ export interface IssuerRow extends IssuerToken, PoolStats {
   /** Raw token amount for the requested size. */
   tokenAmountRaw: string | null
   priceImpactPct: number | null
+  /** Jupiter's fee in basis points, already included in truePrice. */
+  feeBps: number | null
   router: string | null
 }
 

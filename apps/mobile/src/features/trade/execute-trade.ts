@@ -10,7 +10,16 @@ const MAX_PRICE_MOVE_PCT = 1
 
 export type TradeResult =
   | { kind: 'practice'; quote: PracticeQuote }
-  | { kind: 'real'; payAmount: number; payWith: PayToken; side: Side; signature: string; units: number }
+  | {
+      kind: 'real'
+      payAmount: number
+      payWith: PayToken
+      side: Side
+      signature: string
+      units: number
+      feeBps: number | null
+      networkFeeSol: number | null
+    }
 
 export async function practiceTrade(input: {
   address: string
@@ -73,6 +82,9 @@ export async function realTrade(input: {
     side: input.side,
     signature: result.signature,
     units: order.units,
+    feeBps: order.feeBps,
+    // Older API versions don't report it.
+    networkFeeSol: order.networkFeeSol ?? null,
   }
 }
 

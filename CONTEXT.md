@@ -91,6 +91,9 @@ If time runs short, cut in this order: web trading, SKR payment, selling. Never 
 
 ## Known limits
 
+- A token can only be sold where it was issued. Moving from one issuer to another is a sale and a purchase: Jupiter found no direct route between xStocks and Ondo NVIDIA.
+- No limit orders. Jupiter's limit orders hold funds in a custodial vault, start at $10, and its docs don't confirm support for these tokens. Price alerts that open a trade cover the same need.
+- Fees: the trade screen shows Jupiter's fee from the quote (0.10% when checked). A gasless order can carry a higher fee, because Jupiter then pays the network fee; the result screen shows the fee actually charged.
 - USDC is treated as exactly $1.
 - Cloudflare's free plan allows 10 ms of processing per request. A first portfolio load uses about 25 to 60 ms. None has been refused so far, but if "error 1102" appears, move to the paid plan.
 - Jupiter's free key is shared by all users. See [REFERENCE.md](REFERENCE.md#limits).

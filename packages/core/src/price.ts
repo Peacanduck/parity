@@ -75,6 +75,8 @@ export interface QuoteInput {
   tokenAmountRaw: string
   priceImpactPct: number | null
   router: string | null
+  /** Jupiter's fee in basis points. Already taken out of the quote, so the price includes it. */
+  feeBps?: number | null
 }
 
 export interface RowInput {
@@ -113,6 +115,7 @@ export function buildRow(input: RowInput, reference: number | null, nowSec: numb
     units: comparable && tokens !== null && units !== null ? tokens * units : null,
     tokenAmountRaw: quote?.tokenAmountRaw ?? null,
     priceImpactPct: quote?.priceImpactPct ?? null,
+    feeBps: quote?.feeBps ?? null,
     router: quote?.router ?? null,
   }
 }

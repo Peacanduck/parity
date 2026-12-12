@@ -65,9 +65,17 @@ function TradeForm({ params }: { params: Params }) {
   })
   const practiceHeld = usePracticePositions(address).find((position) => position.assetId === params.id)?.units ?? 0
 
-  // Chosen once, so the issuer doesn't change under someone's thumb when prices refresh.
+  // Chosen once, so the issuer doesn't change under someone's thumb when prices refresh. A token can only be sold
+  // where it was issued, so a sale uses the issuer whose tokens this wallet holds most of.
   const [bestAtOpen, setBestAtOpen] = useState<string | null>(null)
-  if (!params.mint && !bestAtOpen && comparison?.bestMint) setBestAtOpen(comparison.bestMint)
+  const heldMint = portfolio?.positions
+    .find((position) => position.assetId === params.id)
+    ?.holdings.slice()
+    .sort((a, b) => (b.units ?? 0) - (a.units ?? 0))[0]?.mint
+  const waitForHoldings = side === 'sell' && !!address && !portfolio
+  if (!params.mint && !bestAtOpen && comparison?.bestMint && !waitForHoldings) {
+    setBestAtOpen(side === 'sell' ? (heldMint ?? comparison.bestMint) : comparison.bestMint)
+  }
   const mint = params.mint ?? bestAtOpen ?? ''
   const row = comparison?.rows.find((item) => item.mint === mint)
   const best = comparison?.rows.find((item) => item.mint === comparison.bestMint)
@@ -145,7 +153,10 @@ function TradeForm({ params }: { params: Params }) {
         <Notice>
           Price alert: {asset.name} is at {formatUsd(Number(params.alertPrice))},{' '}
           {Number(params.alertPrice) <= Number(params.alertTarget) ? 'at or below' : 'at or above'} your{' '}
-          {formatUsd(Number(params.alertTarget))}. This trade uses the issuer with the best price right now.
+          {formatUsd(Number(params.alertTarget))}.{' '}
+          {side === 'buy'
+            ? 'This trade uses the issuer with the best price right now.'
+            : 'This sale uses the issuer whose tokens you hold.'}
         </Notice>
       ) : null}
       {!params.mint && comparison && !comparison.bestMint ? (
@@ -179,13 +190,23 @@ function TradeForm({ params }: { params: Params }) {
             label="Token"
             value={`${row.symbol.toUpperCase()}, ${formatUnits(row.unitsPerToken)} ${unitName(asset.type, 2)} each`}
           />
-          <Line label="Fees" value="Included in the price" />
+          <Line
+            label="Jupiter fee"
+            value={
+              row.feeBps === null
+                ? 'Included in the price'
+                : `${(row.feeBps / 100).toFixed(2)}%, about ${formatUsd(feeUsd(row.feeBps, side === 'buy' && 'usd' in size ? size.usd : (row.units ?? 0) * (row.truePrice ?? 0)))}, included`
+            }
+          />
         </View>
       ) : null}
       {row && best && formatUsd(best.truePrice) !== formatUsd(row.truePrice) && row.status === 'tradable' ? (
         <Txt className="text-sm text-muted">
-          {best.issuerName} is {side === 'buy' ? 'cheaper' : 'paying more'} at this size: {formatUsd(best.truePrice)}{' '}
+          {side === 'buy'
+            ? `${best.issuerName} is cheaper at this size: ${formatUsd(best.truePrice)}`
+            : `${best.issuerName}’s token sells for more at this size: ${formatUsd(best.truePrice)}`}{' '}
           per {asset ? unitName(asset.type) : 'share'}.
+          {side === 'sell' ? ' A token can only be sold where it was issued.' : ''}
         </Txt>
       ) : null}
       {row && row.status !== 'tradable' ? <Notice>This token can’t be traded at this size right now.</Notice> : null}
@@ -316,6 +337,9 @@ function Line({ label, strong, value }: { label: string; strong?: boolean; value
   )
 }
 
+/** Jupiter takes its fee from the trade itself, so the quoted price already includes it. */
+const feeUsd = (bps: number, usd: number) => (usd * bps) / 10_000
+
 function TradeDone({ result, symbol, unit }: { result: TradeResult; symbol: string; unit: string }) {
   const router = useRouter()
   const insets = useSafeAreaInsets()
@@ -334,6 +358,18 @@ function TradeDone({ result, symbol, unit }: { result: TradeResult; symbol: stri
             ? `${result.quote.issuerName}, ${formatUsd(result.quote.truePrice)} each, ${formatUsd(result.quote.usd)} in total. This was practice: your wallet signed a receipt and no money moved.`
             : `${side === 'buy' ? 'Paid' : 'Received'} ${formatUnits(result.payAmount)} ${result.payWith}. The ${unit} are ${side === 'buy' ? 'in' : 'out of'} your wallet.`}
         </Txt>
+        {result.kind === 'real' ? (
+          <Txt className="text-sm text-muted">
+            {result.feeBps === null
+              ? 'Jupiter’s fee was included in the price.'
+              : `Jupiter’s fee of ${(result.feeBps / 100).toFixed(2)}% was included in the price.`}{' '}
+            {result.networkFeeSol === null
+              ? ''
+              : result.networkFeeSol > 0
+                ? `Network fee: ${formatUnits(result.networkFeeSol)} SOL.`
+                : 'Jupiter paid the network fee.'}
+          </Txt>
+        ) : null}
         {result.kind === 'real' ? (
           <Pressable
             accessibilityRole="link"

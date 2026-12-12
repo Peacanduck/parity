@@ -51,6 +51,7 @@ export async function compareAsset(env: Env, asset: RegistryAsset, side: Side, s
             tokenAmountRaw: q.outAmount,
             priceImpactPct: q.priceImpact ?? null,
             router: q.router ?? null,
+            feeBps: q.feeBps ?? null,
           },
         }
       }
@@ -67,6 +68,7 @@ export async function compareAsset(env: Env, asset: RegistryAsset, side: Side, s
           tokenAmountRaw: raw,
           priceImpactPct: q.priceImpact ?? null,
           router: q.router ?? null,
+          feeBps: q.feeBps ?? null,
         },
       }
     }),

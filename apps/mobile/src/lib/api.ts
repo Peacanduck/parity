@@ -92,6 +92,8 @@ export interface Order {
   payWith: PayToken
   units: number
   feeBps: number | null
+  /** SOL this wallet pays for network fees. Zero when Jupiter covers them. */
+  networkFeeSol?: number
   priceImpactPct: number | null
   gasless: boolean
 }
