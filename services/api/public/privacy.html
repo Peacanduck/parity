@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy · Parity</title>
+    <link rel="icon" href="/icon.png" />
+    <link rel="stylesheet" href="/legal.css" />
+  </head>
+  <body>
+    <main>
+      <a class="brand" href="/privacy"><img alt="" src="/icon.png" width="32" height="32" />Parity</a>
+      <h1>Privacy</h1>
+      <p class="updated">Last updated 12 December 2026</p>
+
+      <p class="lead">
+        Parity has no accounts, no ads and no analytics. Your practice trades and price alerts stay on your phone. To
+        show prices and your portfolio, and to build trades, the app talks to the Parity API. This page says what that
+        API receives and who else sees it.
+      </p>
+
+      <h2>What the Parity API receives</h2>
+      <ul>
+        <li>
+          <strong>Your wallet's public address</strong>, when you open Portfolio or place a practice or real trade.
+          Anyone can already see this address and its balances on the Solana blockchain.
+        </li>
+        <li><strong>The trade you ask for</strong>: which token, buy or sell, and how much.</li>
+        <li>
+          <strong>Your signed transaction</strong>, for real trades only. The API passes it to Jupiter to send. It can't
+          change it or use it for anything else.
+        </li>
+        <li>
+          <strong>Your IP address and country</strong>, which Cloudflare attaches to every request. We use the country to
+          check whether real trades are allowed where you are, and the IP address to limit how often one visitor can ask
+          for quotes.
+        </li>
+      </ul>
+
+      <h2>What we keep</h2>
+      <p>
+        Parity has no database. The API doesn't save your wallet address, your trades or your IP address. Cloudflare,
+        which runs the API, keeps request logs for a few days so we can fix errors. A log line holds the address of the
+        request, which can include your wallet's public address, along with the time, your country and any error.
+      </p>
+
+      <h2>Who else sees what</h2>
+      <ul>
+        <li>
+          <strong>Jupiter</strong> receives your wallet address and the trade details to build a real order, and your
+          signed transaction to send it. Practice trades ask Jupiter for a price only, without your address.
+        </li>
+        <li><strong>Our Solana RPC provider</strong> receives your wallet address to read your balances.</li>
+        <li>
+          <strong>CoinGecko</strong> receives only which assets and tokens to price. It never receives anything about
+          you.
+        </li>
+        <li>
+          <strong>Your wallet app</strong> handles your keys and signatures under its own privacy policy. Parity never
+          sees your keys.
+        </li>
+        <li><strong>The Solana blockchain</strong> records every real trade publicly and permanently.</li>
+      </ul>
+
+      <h2>What stays on your phone</h2>
+      <p>
+        Practice trades, price alerts and the wallet you connected are saved on your phone only. Price alerts are
+        checked by the app itself, so no server knows what you're watching. Uninstalling Parity deletes all of it.
+      </p>
+
+      <h2>Children</h2>
+      <p>Parity is for people aged 18 or over.</p>
+
+      <h2>Changes</h2>
+      <p>If this changes, we'll update this page and the date at the top.</p>
+
+      <h2>Questions</h2>
+      <p>
+        Open an issue on <a href="https://github.com/Peacanduck/parity/issues">Parity's GitHub page</a>.
+      </p>
+
+      <footer><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer>
+    </main>
+  </body>
+</html>

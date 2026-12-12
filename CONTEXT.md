@@ -105,9 +105,11 @@ It is for people outside the US who already use a Solana wallet and want stock e
 - A P whose bowl and an amber bar make an equals sign. `scripts/make-icons.py` draws every size: adaptive and themed launcher icons, splash, a one-colour notification icon for price alerts, and the icon wallets show during connect.
 - The app sends `identity.icon` as `icon.png`, relative to the identity address. The API serves it from `services/api/public`; the live API needs a deploy before wallets can show it.
 
+**Privacy and terms, written but not yet live**
+- Plain-words pages in `services/api/public` (`/privacy`, `/terms`), linked at the bottom of Portfolio. They need the same API deploy as the icon. Questions go to GitHub issues, which assumes the repo will be `Peacanduck/parity`.
+
 **Not started**
 - README, screenshots, video
-- Privacy and terms pages, served from the API's domain
 - Public GitHub repo and a GitHub release with the APK. Ask before pushing or making anything public.
 - Web app: read-only pages first, then trading
 

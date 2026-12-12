@@ -11,7 +11,7 @@ import { useWallet } from '@/features/wallet/data-access/use-wallet'
 import { WalletUiConnect } from '@/features/wallet/ui/wallet-ui-connect'
 import { WalletFeatureAccount } from '@/features/wallet/wallet-feature-account'
 import { api } from '@/lib/api'
-import { AssetIcon, changeClass, DataSource, Notice, Txt } from '@/ui'
+import { AssetIcon, changeClass, DataSource, LegalLinks, Notice, Txt } from '@/ui'
 
 export default function PortfolioScreen() {
   const insets = useSafeAreaInsets()
@@ -85,6 +85,7 @@ export default function PortfolioScreen() {
           {practice.length ? <PracticeSection positions={practice} /> : null}
         </>
       )}
+      <LegalLinks />
     </ScrollView>
   )
 }

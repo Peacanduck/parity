@@ -2,6 +2,8 @@ import { cn } from 'heroui-native/utils'
 import { useState, type ReactNode } from 'react'
 import { Image, Linking, Pressable, Text, View, type TextProps } from 'react-native'
 
+import { IDENTITY_URI } from '@/lib/config'
+
 /** Text in Parity's typeface. Numbers are tabular so prices line up and don't jitter. */
 export function Txt({ className, style, ...props }: TextProps) {
   // Each weight is its own font family, and `font-sans` would win over `font-bold` if both were set.
@@ -127,6 +129,30 @@ export function DataSource({ market, onchain, quotes }: { market?: boolean; onch
           <Txt className="text-xs text-muted">Live quotes from Jupiter</Txt>
         </View>
       ) : null}
+    </View>
+  )
+}
+
+const LEGAL = [
+  { label: 'Privacy', path: '/privacy' },
+  { label: 'Terms', path: '/terms' },
+] as const
+
+/** The privacy and terms pages, served by the Parity API. */
+export function LegalLinks() {
+  return (
+    <View className="flex-row gap-4">
+      {LEGAL.map((page) => (
+        <Pressable
+          accessibilityRole="link"
+          className="min-h-8 justify-center"
+          hitSlop={8}
+          key={page.path}
+          onPress={() => void Linking.openURL(IDENTITY_URI + page.path)}
+        >
+          <Txt className="text-xs text-muted underline">{page.label}</Txt>
+        </Pressable>
+      ))}
     </View>
   )
 }
