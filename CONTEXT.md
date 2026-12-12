@@ -65,7 +65,7 @@ It is for people outside the US who already use a Solana wallet and want stock e
 | 3. Signed release APK, tested without a dev server | Done |
 | 4. Phone and Seeker: connect, practice, one real swap | Done on the Seeker. The other Android phone is not tested. |
 | 5. Seeker Connect, then price alerts | Done. Also added: amount slider, exact amounts, fees shown. |
-| 6. Icon, README, screenshots, privacy and terms, GitHub release, video plan | Icon, legal pages, README and APK done. GitHub release and video next. |
+| 6. Icon, README, screenshots, privacy and terms, GitHub release, video plan | Done except pushing, the GitHub release and filming |
 | 7. Web app, read-only first | Only once the APK is ready to submit |
 
 ## Status
@@ -115,7 +115,8 @@ It is for people outside the US who already use a Solana wallet and want stock e
 
 **Not started**
 - Video
-- Public GitHub repo and a GitHub release with the APK. Ask before pushing or making anything public.
+- Public GitHub repo and a GitHub release with the APK. Ready to push: history checked for secrets on 12 December (clean, commits use the GitHub noreply address). Release notes, the video shot list and the APK are in `dist/`, which git ignores. Ask before pushing or making anything public.
+- The live API lacks commit e4062e7 (clearer errors when Jupiter refuses a wallet that can't pay). Deploy it, after asking.
 - Web app: read-only pages first, then trading
 
 If time runs short, cut in this order: web trading, SKR payment, selling. Never cut the comparison, practice mode, or testing the release APK.
