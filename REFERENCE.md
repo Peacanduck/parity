@@ -40,9 +40,9 @@ Errors look like `{ "error": { "code", "message" } }`, and `message` is written 
 | `GET /v1/assets` | | Every asset with a Solana token |
 | `GET /v1/assets/:id` | | Price, 24h stats, issuers' tokens |
 | `GET /v1/assets/:id/chart` | `days`: 1, 7, 30 or 365 | Up to 150 price points |
-| `GET /v1/assets/:id/compare` | `side`, and `usd` or (selling only) `units` | Ranked issuers, plus whether each can be traded from the caller's region |
+| `GET /v1/assets/:id/compare` | `side`, and `usd` or (selling only) `units` | Ranked issuers with Jupiter's fee (`feeBps`), plus whether each can be traded from the caller's region |
 | `GET /v1/portfolio/:wallet` | | Positions grouped by stock, and USDC, SOL and SKR balances |
-| `POST /v1/order` | `taker`, `mint`, `side`, `payWith`, and `usd` (buy) or `tokenAmountRaw` (sell) | Unsigned transaction and `orderToken` |
+| `POST /v1/order` | `taker`, `mint`, `side`, `payWith`, and `usd` (buy) or `tokenAmountRaw` (sell) | Unsigned transaction, `orderToken`, `feeBps`, and `networkFeeSol` (0 when Jupiter pays). Refuses wallets that can't pay. |
 | `POST /v1/execute` | `signedTransaction`, `requestId`, `orderToken` | Jupiter's result |
 | `POST /v1/practice/quote` | `wallet`, `mint`, `side`, and `usd` or (selling only) `units` | Quote, message to sign, `token` |
 | `POST /v1/practice/confirm` | `quote`, `token`, `signature` | Confirmed practice fill |
@@ -123,6 +123,9 @@ The full lists are in `packages/core/src/regions.ts`.
 ```
 parity://asset/sandisk
 parity://trade/nvidia?mint=<mint>&side=buy&usd=100
+parity://trade/nvidia?side=sell&usd=10&alertPrice=131&alertTarget=130   # as an alert opens it: no mint
+parity://alerts
+parity://portfolio
 exp+parity://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081
 ```
 

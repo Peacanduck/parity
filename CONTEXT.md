@@ -1,6 +1,6 @@
 # Context
 
-What Parity is, why it works the way it does, and what is left. Last updated 11 December 2026.
+What Parity is, why it works the way it does, and what is left. Last updated 12 December 2026.
 
 ## The problem
 
@@ -51,6 +51,22 @@ It is for people outside the US who already use a Solana wallet and want stock e
 | Sign only, then execute through Jupiter | Market-maker routes need a signature added after the user's. |
 | Asset registry is a generated file in the Worker | Avoids running a database. Rebuild it to pick up new tokens. |
 | Android first, then web | Only the native app is judged in this track. |
+| Seeker Connect on a Seeker, Mobile Wallet Adapter elsewhere | One `useWallet` hook. Seeker owners skip the wallet chooser; everyone else keeps it. |
+| Purchases sized in dollars, sales in dollars or exact shares | A swap fixes what goes in, not what comes out, so only a sale can name exact shares. |
+| Price alerts live on the phone | No server keeps a list of people's alerts. They use the CoinGecko price, so they cost no Jupiter calls. |
+| No limit orders | Jupiter's need a custodial vault and don't confirm support for these tokens. Alerts that open a trade cover the need. |
+
+## Progress
+
+| Step | State |
+|---|---|
+| 1. Portfolio and "not enough funds" with a real RPC key | Done |
+| 2. API on Cloudflare, keys set, app-link file | Done |
+| 3. Signed release APK, tested without a dev server | Done |
+| 4. Phone and Seeker: connect, practice, one real swap | Done on the Seeker. The other Android phone is not tested. |
+| 5. Seeker Connect, then price alerts | Done. Also added: amount slider, exact amounts, fees shown. |
+| 6. Icon, README, screenshots, privacy and terms, GitHub release, video plan | Next |
+| 7. Web app, read-only first | Only once the APK is ready to submit |
 
 ## Status
 
@@ -62,6 +78,8 @@ It is for people outside the US who already use a Solana wallet and want stock e
 - Real orders up to the unsigned transaction, and declining in the wallet
 - Portfolio, with the same stock added up across issuers
 - "Not enough funds", checked in the app and again by the API before anyone is asked to sign
+- Amount slider, exact amounts in dollars or shares, and selling everything without leaving a speck
+- Jupiter's fee on the trade screen, and the fee and network fee charged on the result screen
 
 **Live on Cloudflare**
 - The API at https://parityapp.pydigital.xyz, with all four keys set and every read route passing the smoke test
@@ -79,12 +97,16 @@ It is for people outside the US who already use a Solana wallet and want stock e
 **Built but not proven**
 - Price alerts, on the emulator with the release build: setting one, the check on opening and "Check now", the check Android runs with the app closed (it ran after 14 minutes), and tapping the notification to open a pre-filled trade at the best issuer, from an open or closed app. Not yet tried on the Seeker.
 - Amount slider and exact amounts in dollars or shares. Tested in practice mode; the live API supports it. Not yet used for a real trade.
-- A real sell
+- A real sell, and the amount slider with real money
+- The other Android phone (not a Seeker)
 - Paying with SKR or SOL, and practice sells
 
 **Not started**
-- App icon, README, screenshots, video
-- Privacy and terms pages
+- App icon. It is still the template's. Wallets also show a broken image during connect, because the app sends no icon: set `identity.icon` (relative to `https://parityapp.pydigital.xyz`) and serve the file from the API.
+- Notification icon for price alerts. Android draws the app icon in white, so it needs a simple one-colour shape.
+- README, screenshots, video
+- Privacy and terms pages, served from the API's domain
+- Public GitHub repo and a GitHub release with the APK. Ask before pushing or making anything public.
 - Web app: read-only pages first, then trading
 
 If time runs short, cut in this order: web trading, SKR payment, selling. Never cut the comparison, practice mode, or testing the release APK.
