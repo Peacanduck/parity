@@ -15,10 +15,10 @@ const LIGHT = {
 }
 const DARK: typeof LIGHT = {
   background: '#0c131f',
-  surface: '#151f2f',
+  surface: '#131c2b',
   foreground: '#e8eef6',
   muted: '#94a3b8',
-  border: '#28364c',
+  border: '#212d41',
   success: '#3fc08f',
   warning: '#f5b53d',
   danger: '#f07f6b',

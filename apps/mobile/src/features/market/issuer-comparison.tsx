@@ -8,6 +8,7 @@ import {
   type Side,
   type TradeSize,
 } from '@parity/core'
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { Button } from 'heroui-native/button'
@@ -16,8 +17,9 @@ import { useState } from 'react'
 import { ActivityIndicator, Pressable, View } from 'react-native'
 
 import { ParityStrip } from '@/features/market/parity-strip'
+import { useTheme } from '@/features/shell/data-access/use-theme'
 import { api } from '@/lib/api'
-import { DataSource, Notice, Segmented, Txt } from '@/ui'
+import { DataSource, Notice, Pills, SectionTitle, Segmented, Skeleton, Txt } from '@/ui'
 
 const AMOUNTS = [10, 50, 100, 500]
 /** Below this, pool size says nothing about a trade that a market maker is quoting directly. */
@@ -58,6 +60,7 @@ function tokenNote(row: IssuerRow, type: AssetType) {
 
 export function IssuerComparison({ assetId, type }: { assetId: string; type: AssetType }) {
   const router = useRouter()
+  const { colors } = useTheme()
   const [side, setSide] = useState<Side>('buy')
   const [usd, setUsd] = useState(100)
   const { data, error, isFetching, isPlaceholderData, refetch } = useComparison(assetId, side, { usd })
@@ -73,10 +76,9 @@ export function IssuerComparison({ assetId, type }: { assetId: string; type: Ass
 
   return (
     <View className="gap-4">
-      <View className="flex-row items-center justify-between">
-        <Txt className="text-xl font-bold">Price per {unitName(type)}</Txt>
-        {isFetching ? <ActivityIndicator size="small" /> : null}
-      </View>
+      <SectionTitle detail={isFetching ? <ActivityIndicator size="small" /> : 'Live quotes'}>
+        Price per {unitName(type)}
+      </SectionTitle>
 
       <View className="gap-2">
         <Segmented
@@ -88,10 +90,11 @@ export function IssuerComparison({ assetId, type }: { assetId: string; type: Ass
           ]}
           value={side}
         />
-        <Segmented
+        <Pills
           label="Trade size"
           onChange={setUsd}
           options={AMOUNTS.map((value) => ({ label: `$${value}`, value }))}
+          stretch
           value={usd}
         />
       </View>
@@ -103,7 +106,16 @@ export function IssuerComparison({ assetId, type }: { assetId: string; type: Ass
       ) : null}
 
       {!data && !error ? (
-        <View className="h-48 items-center justify-center rounded-lg bg-surface">
+        <View accessibilityLabel="Getting live quotes from each issuer" className="gap-3">
+          {[0, 1, 2].map((index) => (
+            <View className="gap-3 rounded-2xl border border-border bg-surface p-4" key={index}>
+              <View className="flex-row justify-between">
+                <Skeleton className="h-5 w-32" />
+                <Skeleton className="h-5 w-20" />
+              </View>
+              <Skeleton className="h-3 w-48" />
+            </View>
+          ))}
           <Txt className="text-sm text-muted">Getting live quotes from each issuer</Txt>
         </View>
       ) : null}
@@ -111,8 +123,8 @@ export function IssuerComparison({ assetId, type }: { assetId: string; type: Ass
       {data ? (
         <View className={cn('gap-4', isPlaceholderData && 'opacity-50')}>
           <ParityStrip comparison={data} />
-          <View className="overflow-hidden rounded-lg bg-surface">
-            {data.rows.map((row, index) => {
+          <View className="gap-3">
+            {data.rows.map((row) => {
               const best = row.mint === data.bestMint
               const note = STATUS_NOTE[row.status]
               const canOpen = row.status === 'tradable' && !isPlaceholderData
@@ -121,8 +133,8 @@ export function IssuerComparison({ assetId, type }: { assetId: string; type: Ass
                   accessibilityHint={canOpen ? 'Opens the trade screen' : undefined}
                   accessibilityRole="button"
                   className={cn(
-                    'gap-1 p-4',
-                    index > 0 && 'border-t border-border',
+                    'gap-1.5 rounded-2xl border bg-surface p-4',
+                    best ? 'border-2 border-warning' : 'border-border',
                     canOpen && 'active:bg-surface-secondary',
                   )}
                   disabled={!canOpen}
@@ -133,16 +145,19 @@ export function IssuerComparison({ assetId, type }: { assetId: string; type: Ass
                     <View className="flex-1 flex-row flex-wrap items-center gap-2">
                       <Txt className="font-semibold">{row.issuerName}</Txt>
                       {best ? (
-                        <View className="rounded-sm bg-warning px-2 py-0.5">
+                        <View className="rounded-full bg-warning px-2.5 py-0.5">
                           <Txt className="text-xs font-semibold text-warning-foreground">
                             {side === 'buy' ? 'Lowest price' : 'Highest price'}
                           </Txt>
                         </View>
                       ) : null}
                     </View>
-                    <Txt className={cn('text-lg font-bold', row.status !== 'tradable' && 'text-muted')}>
-                      {formatUsd(row.truePrice)}
-                    </Txt>
+                    <View className="flex-row items-center gap-1">
+                      <Txt className={cn('text-xl font-bold', row.status !== 'tradable' && 'text-muted')}>
+                        {formatUsd(row.truePrice)}
+                      </Txt>
+                      {canOpen ? <Ionicons color={colors.muted} name="chevron-forward" size={16} /> : null}
+                    </View>
                   </View>
                   <View className="flex-row justify-between gap-3">
                     <Txt className="flex-1 text-sm text-muted">{tokenNote(row, type) ?? row.symbol.toUpperCase()}</Txt>

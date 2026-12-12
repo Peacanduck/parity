@@ -2,11 +2,11 @@ import { formatUsd } from '@parity/core'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { View } from 'react-native'
-import Svg, { Circle, Line, Path } from 'react-native-svg'
+import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg'
 
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { api } from '@/lib/api'
-import { DataSource, Segmented, Txt } from '@/ui'
+import { DataSource, Pills, Skeleton, Txt } from '@/ui'
 
 const HEIGHT = 170
 const PAD = 8
@@ -34,6 +34,10 @@ export function PriceChart({ assetId }: { assetId: string }) {
   const x = (index: number) => (index / Math.max(points.length - 1, 1)) * width
   const y = (price: number) => PAD + (1 - (price - low) / (high - low || 1)) * (HEIGHT - PAD * 2)
   const path = points.map((point, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(point[1]).toFixed(1)}`).join('')
+  const area = `${path}L${width},${HEIGHT}L0,${HEIGHT}Z`
+  // Green when the period ended higher than it started, red when lower.
+  const rising = (prices[prices.length - 1] ?? 0) >= (prices[0] ?? 0)
+  const lineColor = rising ? colors.success : colors.danger
 
   const ready = width > 0 && points.length > 1
   const touched =
@@ -65,7 +69,14 @@ export function PriceChart({ assetId }: { assetId: string }) {
       >
         {ready ? (
           <Svg height={HEIGHT} pointerEvents="none" width={width}>
-            <Path d={path} fill="none" stroke={colors.foreground} strokeLinejoin="round" strokeWidth={2} />
+            <Defs>
+              <LinearGradient id="fill" x1="0" x2="0" y1="0" y2="1">
+                <Stop offset="0" stopColor={lineColor} stopOpacity={0.22} />
+                <Stop offset="1" stopColor={lineColor} stopOpacity={0} />
+              </LinearGradient>
+            </Defs>
+            <Path d={area} fill="url(#fill)" />
+            <Path d={path} fill="none" stroke={lineColor} strokeLinejoin="round" strokeWidth={2} />
             {touched !== null && touchedPoint ? (
               <>
                 <Line stroke={colors.muted} strokeWidth={1} x1={x(touched)} x2={x(touched)} y1={0} y2={HEIGHT} />
@@ -74,7 +85,7 @@ export function PriceChart({ assetId }: { assetId: string }) {
                   cy={y(touchedPoint[1])}
                   fill={colors.surface}
                   r={5}
-                  stroke={colors.foreground}
+                  stroke={lineColor}
                   strokeWidth={2}
                 />
               </>
@@ -82,11 +93,15 @@ export function PriceChart({ assetId }: { assetId: string }) {
           </Svg>
         ) : (
           <View className="flex-1 items-center justify-center">
-            <Txt className="text-sm text-muted">{isPending ? 'Loading chart' : 'No price history for this period'}</Txt>
+            {isPending ? (
+              <Skeleton className="h-full w-full rounded-xl" />
+            ) : (
+              <Txt className="text-sm text-muted">No price history for this period</Txt>
+            )}
           </View>
         )}
       </View>
-      <Segmented label="Chart period" onChange={setDays} options={RANGES} value={days} />
+      <Pills label="Chart period" onChange={setDays} options={RANGES} stretch value={days} />
       <DataSource market />
     </View>
   )

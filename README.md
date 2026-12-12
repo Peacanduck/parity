@@ -24,7 +24,7 @@ You need an Android phone or emulator. No funds and no account.
 4. **Practice buy**: tap the issuer marked "Lowest price". The trade screen starts in **Practice**. Tap **Connect wallet** and approve in the wallet, then tap **Practice buy $100.00** and approve the message. Your wallet signs a receipt; no money moves.
 5. **See it**: tap **See portfolio**. The practice position appears under **Practice trades**.
 
-Also worth a look: **Set price alert** on any asset page, the **Selling** tab of the comparison, and **Real money** on the trade screen. Real trades are blocked in places where Jupiter or the token's issuer doesn't allow them, including the United States; practice mode works everywhere.
+Also worth a look: the bell at the top of any asset page, which sets a price alert, the **Selling** tab of the comparison, and **Real money** on the trade screen. Real trades are blocked in places where Jupiter or the token's issuer doesn't allow them, including the United States; practice mode works everywhere.
 
 ## How Coingecko API is used
 

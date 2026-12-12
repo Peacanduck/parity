@@ -89,7 +89,7 @@ export default function NewAlertScreen() {
           ]}
           value={direction}
         />
-        <View className="flex-row items-center rounded-lg bg-surface px-4">
+        <View className="flex-row items-center rounded-2xl border border-border bg-surface px-4">
           <Txt className="text-4xl font-bold">$</Txt>
           <TextInput
             accessibilityLabel="Target price in US dollars"
@@ -111,7 +111,7 @@ export default function NewAlertScreen() {
 
       <View className="gap-2">
         <Txt className="text-sm text-muted">Then open a {direction === 'below' ? 'buy' : 'sale'} of</Txt>
-        <View className="flex-row items-center rounded-lg bg-surface px-4">
+        <View className="flex-row items-center rounded-2xl border border-border bg-surface px-4">
           <Txt className="text-2xl font-bold">$</Txt>
           <TextInput
             accessibilityLabel="Trade amount in US dollars"

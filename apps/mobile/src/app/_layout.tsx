@@ -10,12 +10,15 @@ import {
 import * as SplashScreen from 'expo-splash-screen'
 import { Stack } from 'expo-router/stack'
 import { useEffect } from 'react'
+import { Uniwind } from 'uniwind'
 
 import { AlertsBridge } from '@/features/alerts/alerts-bridge'
 import { AppProviders } from '@/features/core/data-access/app-providers'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 
 void SplashScreen.preventAutoHideAsync()
+// One look to polish: the navy theme matches the icon, whatever the phone is set to.
+Uniwind.setTheme('dark')
 
 export default function Layout() {
   const [loaded, error] = useFonts({ Archivo_400Regular, Archivo_500Medium, Archivo_600SemiBold, Archivo_700Bold })

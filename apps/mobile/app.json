@@ -63,7 +63,7 @@
     ],
     "scheme": "parity",
     "slug": "parity",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "dark",
     "web": {
       "favicon": "./assets/images/favicon.png",
       "output": "static"

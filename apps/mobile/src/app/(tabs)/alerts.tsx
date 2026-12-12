@@ -29,14 +29,14 @@ export default function AlertsScreen() {
       contentContainerStyle={{ paddingTop: insets.top + 16 }}
     >
       <View className="gap-2">
-        <Txt className="text-3xl font-bold">Price alerts</Txt>
+        <Txt className="text-2xl font-bold">Price alerts</Txt>
         <Txt className="text-muted">
           Get a notification when a price reaches your target. Tapping it opens the trade, ready to check and approve.
         </Txt>
       </View>
 
       {alerts.length ? (
-        <View className="overflow-hidden rounded-lg bg-surface">
+        <View className="overflow-hidden rounded-2xl border border-border bg-surface">
           {alerts.map((alert, index) => (
             <AlertRow
               alert={alert}
@@ -48,7 +48,7 @@ export default function AlertsScreen() {
         </View>
       ) : (
         <Notice action={<Button onPress={() => router.navigate('/')}>Find a stock</Button>}>
-          No alerts yet. Open a stock, ETF or metal and tap “Set price alert”.
+          No alerts yet. Open a stock, ETF or metal and tap the bell at the top.
         </Notice>
       )}
 

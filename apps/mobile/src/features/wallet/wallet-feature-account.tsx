@@ -51,14 +51,16 @@ export function WalletFeatureAccount({
   }
 
   return (
-    <Card className="gap-2 p-5">
-      <View className="flex-row items-center gap-2">
-        <Ionicons color={colors.foreground} name="wallet-outline" size={22} />
+    <Card className="gap-2 rounded-2xl border border-border p-5">
+      <View className="flex-row items-center gap-3">
+        <View className="h-10 w-10 items-center justify-center rounded-full bg-surface-secondary">
+          <Ionicons color={colors.foreground} name="wallet-outline" size={20} />
+        </View>
         <Card.Title className="flex-1 text-xl font-bold">{label}</Card.Title>
         <Pressable
           accessibilityLabel="Disconnect wallet"
           accessibilityRole="button"
-          className="h-11 w-11 items-center justify-center rounded-full"
+          className="h-10 w-10 items-center justify-center rounded-full border border-border"
           disabled={isDisconnecting}
           onPress={() => void handleDisconnect()}
         >

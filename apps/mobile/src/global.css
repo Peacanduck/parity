@@ -4,9 +4,13 @@
 @import 'heroui-native/styles';
 @source '../node_modules/heroui-native/lib';
 
-/* Parity: cool paper and ink, with one amber mark reserved for "lowest price per share". */
+/* Parity: navy ink, with one amber mark reserved for "lowest price per share". The app is always dark. */
 @theme {
-  --radius: 0.375rem;
+  --radius: 0.875rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
   --font-sans: 'Archivo_400Regular';
   --font-medium: 'Archivo_500Medium';
   --font-semibold: 'Archivo_600SemiBold';
@@ -39,17 +43,17 @@
     @variant dark {
       --background: #0c131f;
       --foreground: #e8eef6;
-      --surface: #151f2f;
-      --surface-secondary: #1e2a3d;
-      --surface-tertiary: #28364c;
-      --overlay: #151f2f;
+      --surface: #131c2b;
+      --surface-secondary: #1b2638;
+      --surface-tertiary: #253247;
+      --overlay: #131c2b;
       --muted: #94a3b8;
       --default: #1e2a3d;
       --default-foreground: #e8eef6;
       --accent: #e8eef6;
       --accent-foreground: #0c131f;
-      --border: #28364c;
-      --separator: #28364c;
+      --border: #212d41;
+      --separator: #212d41;
       --success: #3fc08f;
       --success-foreground: #0c131f;
       --warning: #f5b53d;

@@ -1,6 +1,17 @@
+import { formatPct } from '@parity/core'
 import { cn } from 'heroui-native/utils'
-import { useState, type ReactNode } from 'react'
-import { Image, Linking, Pressable, Text, View, type TextProps } from 'react-native'
+import { useEffect, useState, type ReactNode } from 'react'
+import {
+  Animated,
+  Image,
+  Linking,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+  type TextProps,
+  type ViewProps,
+} from 'react-native'
 
 import { IDENTITY_URI } from '@/lib/config'
 
@@ -32,7 +43,7 @@ export function Segmented<T extends string | number>({
     <View
       accessibilityLabel={label}
       accessibilityRole="radiogroup"
-      className="flex-row rounded-lg bg-surface-secondary p-1"
+      className="flex-row rounded-xl border border-border bg-surface p-1"
     >
       {options.map((option) => {
         const selected = option.value === value
@@ -41,18 +52,142 @@ export function Segmented<T extends string | number>({
             accessibilityRole="radio"
             accessibilityState={{ checked: selected, disabled: option.disabled }}
             className={cn(
-              'min-h-10 flex-1 items-center justify-center rounded-md px-2',
-              selected && 'bg-surface dark:bg-muted/30',
+              'min-h-10 flex-1 items-center justify-center rounded-lg px-2',
+              selected && 'bg-foreground',
               option.disabled && 'opacity-40',
             )}
             disabled={option.disabled}
             key={String(option.value)}
             onPress={() => onChange(option.value)}
           >
-            <Txt className={cn('text-sm', selected ? 'font-semibold' : 'text-muted')}>{option.label}</Txt>
+            <Txt className={cn('text-sm', selected ? 'font-semibold text-background' : 'text-muted')}>
+              {option.label}
+            </Txt>
           </Pressable>
         )
       })}
+    </View>
+  )
+}
+
+/** A row of rounded choices that scrolls sideways when it doesn't fit. For filters and quick amounts. */
+export function Pills<T extends string | number>({
+  label,
+  onChange,
+  options,
+  stretch,
+  value,
+}: {
+  label: string
+  onChange: (value: T) => void
+  options: { label: string; value: T }[]
+  /** Share the width equally instead of scrolling. */
+  stretch?: boolean
+  value: T | null
+}) {
+  const pills = options.map((option) => {
+    const selected = option.value === value
+    return (
+      <Pressable
+        accessibilityRole="radio"
+        accessibilityState={{ checked: selected }}
+        className={cn(
+          'min-h-10 items-center justify-center rounded-full border px-4',
+          stretch && 'flex-1 px-2',
+          selected ? 'border-foreground bg-foreground' : 'border-border bg-surface active:bg-surface-secondary',
+        )}
+        key={String(option.value)}
+        onPress={() => onChange(option.value)}
+      >
+        <Txt className={cn('text-sm', selected ? 'font-semibold text-background' : 'font-medium')}>{option.label}</Txt>
+      </Pressable>
+    )
+  })
+  if (stretch) {
+    return (
+      <View accessibilityLabel={label} accessibilityRole="radiogroup" className="flex-row gap-2">
+        {pills}
+      </View>
+    )
+  }
+  return (
+    <ScrollView
+      accessibilityLabel={label}
+      accessibilityRole="radiogroup"
+      contentContainerClassName="gap-2"
+      horizontal
+      showsHorizontalScrollIndicator={false}
+    >
+      {pills}
+    </ScrollView>
+  )
+}
+
+/** The raised surface every group of content sits on. */
+export function Card({ className, ...props }: ViewProps) {
+  return <View className={cn('rounded-2xl border border-border bg-surface', className)} {...props} />
+}
+
+/** A small heading above a card, with optional detail on the right. */
+export function SectionTitle({ children, detail }: { children: ReactNode; detail?: ReactNode }) {
+  return (
+    <View className="flex-row items-baseline justify-between gap-3">
+      <Txt className="text-lg font-bold">{children}</Txt>
+      {typeof detail === 'string' ? <Txt className="text-sm text-muted">{detail}</Txt> : detail}
+    </View>
+  )
+}
+
+/** A 24h change as a tinted chip: green up, red down, grey unchanged or unknown. */
+export function ChangePill({ value, large }: { value: number | null | undefined; large?: boolean }) {
+  const tone = !value ? 'muted' : value > 0 ? 'success' : 'danger'
+  return (
+    <View
+      className={cn(
+        'self-end rounded-full px-2 py-0.5',
+        tone === 'success' && 'bg-success/15',
+        tone === 'danger' && 'bg-danger/15',
+        tone === 'muted' && 'bg-surface-secondary',
+        large && 'self-auto px-2.5 py-1',
+      )}
+    >
+      <Txt className={cn(large ? 'text-sm font-semibold' : 'text-xs font-semibold', changeClass(value))}>
+        {formatPct(value)}
+      </Txt>
+    </View>
+  )
+}
+
+/** A grey block that pulses while content loads, shaped like what will replace it. */
+export function Skeleton({ className }: { className?: string }) {
+  const [opacity] = useState(() => new Animated.Value(0.5))
+  useEffect(() => {
+    const pulse = Animated.loop(
+      Animated.sequence([
+        Animated.timing(opacity, { duration: 700, toValue: 1, useNativeDriver: true }),
+        Animated.timing(opacity, { duration: 700, toValue: 0.5, useNativeDriver: true }),
+      ]),
+    )
+    pulse.start()
+    return () => pulse.stop()
+  }, [opacity])
+  return (
+    <Animated.View
+      accessibilityElementsHidden
+      className={cn('rounded-md bg-surface-secondary', className)}
+      importantForAccessibility="no-hide-descendants"
+      style={{ opacity }}
+    />
+  )
+}
+
+const MARK = require('../../assets/images/icon.png') as number
+
+/** Parity's icon, for headers. */
+export function BrandMark({ size = 32 }: { size?: number }) {
+  return (
+    <View className="overflow-hidden border border-border" style={{ borderRadius: size * 0.28 }}>
+      <Image accessibilityIgnoresInvertColors source={MARK} style={{ height: size, width: size }} />
     </View>
   )
 }
@@ -89,7 +224,7 @@ export function Notice({
 }) {
   return (
     <View
-      className={cn('gap-3 rounded-lg border border-border bg-surface p-4', tone === 'danger' && 'border-danger')}
+      className={cn('gap-3 rounded-2xl border border-border bg-surface p-4', tone === 'danger' && 'border-danger/60')}
       accessibilityLiveRegion="polite"
     >
       <Txt className="text-sm leading-5">{children}</Txt>

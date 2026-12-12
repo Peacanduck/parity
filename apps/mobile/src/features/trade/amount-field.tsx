@@ -109,7 +109,7 @@ export function AmountField({
           />
         </View>
       </View>
-      <View className="rounded-lg bg-surface px-4 pb-3">
+      <View className="rounded-2xl border border-border bg-surface px-4 pb-3">
         <View className="flex-row items-center">
           {unit === 'usd' ? <Txt className="text-4xl font-bold">$</Txt> : null}
           <TextInput
@@ -163,8 +163,8 @@ export function AmountField({
               accessibilityRole="button"
               accessibilityState={{ selected }}
               className={cn(
-                'min-h-11 flex-1 items-center justify-center rounded-md border border-border',
-                selected && 'border-foreground',
+                'min-h-10 flex-1 items-center justify-center rounded-full border',
+                selected ? 'border-foreground bg-foreground' : 'border-border bg-surface',
                 side === 'sell' && !canSlide && 'opacity-40',
               )}
               disabled={side === 'sell' && !canSlide}
@@ -175,7 +175,7 @@ export function AmountField({
                 edit(String(preset))
               }}
             >
-              <Txt className="text-sm font-medium">
+              <Txt className={cn('text-sm', selected ? 'font-semibold text-background' : 'font-medium')}>
                 {side === 'buy' ? `$${preset}` : preset === 100 ? 'All' : `${preset}%`}
               </Txt>
             </Pressable>

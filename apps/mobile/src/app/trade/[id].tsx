@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { formatPct, formatUnits, formatUsd, MAX_TRADE_USD, type Side } from '@parity/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
@@ -12,11 +13,12 @@ import { unitName, useComparison } from '@/features/market/issuer-comparison'
 import { AmountField, useTradeAmount } from '@/features/trade/amount-field'
 import { practiceTrade, realTrade, type TradeResult } from '@/features/trade/execute-trade'
 import { usePracticePositions } from '@/features/trade/practice-store'
+import { useTheme } from '@/features/shell/data-access/use-theme'
 import { useWallet } from '@/features/wallet/data-access/use-wallet'
 import { isNoWallet, isWalletCancel } from '@/features/wallet/util/wallet-errors'
 import { api, type PayToken } from '@/lib/api'
 import { storage } from '@/lib/storage'
-import { DataSource, Notice, Segmented, Txt } from '@/ui'
+import { Card, DataSource, Notice, Segmented, Txt } from '@/ui'
 
 type Mode = 'practice' | 'real'
 /** Practice has no balance to spend, so its slider stops here. Larger amounts can still be typed. */
@@ -141,190 +143,212 @@ function TradeForm({ params }: { params: Params }) {
   const actionError = trade.error ?? connect.error
 
   return (
-    <ScrollView
-      className="flex-1 bg-background"
-      contentContainerClassName="gap-6 px-4 pt-2"
-      contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
-      keyboardShouldPersistTaps="handled"
-    >
-      <Stack.Screen options={{ title: `${verb} ${symbol}` }} />
-
-      {params.alertTarget && asset ? (
-        <Notice>
-          Price alert: {asset.name} is at {formatUsd(Number(params.alertPrice))},{' '}
-          {Number(params.alertPrice) <= Number(params.alertTarget) ? 'at or below' : 'at or above'} your{' '}
-          {formatUsd(Number(params.alertTarget))}.{' '}
-          {side === 'buy'
-            ? 'This trade uses the issuer with the best price right now.'
-            : 'This sale uses the issuer whose tokens you hold.'}
-        </Notice>
-      ) : null}
-      {!params.mint && comparison && !comparison.bestMint ? (
-        <Notice>No issuer is quoting this trade right now. Try another amount, or come back later.</Notice>
-      ) : null}
-      <AmountField amount={amount} max={maxAmount} price={price} side={side} symbol={symbol} />
-
-      {quoteError && !comparison ? (
-        <Notice action={<Button onPress={() => void refetch()}>Try again</Button>} tone="danger">
-          {quoteError.message}
-        </Notice>
-      ) : null}
-      {!comparison && !quoteError ? <ActivityIndicator /> : null}
-
-      {row && asset ? (
-        <View className={cn('gap-3 rounded-lg bg-surface p-4', !quoteReady && 'opacity-50')}>
-          <Line
-            label={side === 'buy' ? 'You get about' : 'You sell'}
-            strong
-            value={`${formatUnits(row.units)} ${symbol}`}
-          />
-          <Line
-            label={side === 'buy' ? 'You pay' : 'You receive about'}
-            strong
-            value={formatUsd('usd' in size && side === 'buy' ? size.usd : (row.units ?? 0) * (row.truePrice ?? 0))}
-          />
-          <Line label={`Price per ${unitName(asset.type)}`} strong value={formatUsd(row.truePrice)} />
-          <Line label="Against market price" value={formatPct(row.premiumPct)} />
-          <Line label="Issued by" value={row.issuerName} />
-          <Line
-            label="Token"
-            value={`${row.symbol.toUpperCase()}, ${formatUnits(row.unitsPerToken)} ${unitName(asset.type, 2)} each`}
-          />
-          <Line
-            label="Jupiter fee"
-            value={
-              row.feeBps === null
-                ? 'Included in the price'
-                : `${(row.feeBps / 100).toFixed(2)}%, about ${formatUsd(feeUsd(row.feeBps, side === 'buy' && 'usd' in size ? size.usd : (row.units ?? 0) * (row.truePrice ?? 0)))}, included`
-            }
-          />
-        </View>
-      ) : null}
-      {row && best && formatUsd(best.truePrice) !== formatUsd(row.truePrice) && row.status === 'tradable' ? (
-        <Txt className="text-sm text-muted">
-          {side === 'buy'
-            ? `${best.issuerName} is cheaper at this size: ${formatUsd(best.truePrice)}`
-            : `${best.issuerName}’s token sells for more at this size: ${formatUsd(best.truePrice)}`}{' '}
-          per {asset ? unitName(asset.type) : 'share'}.
-          {side === 'sell' ? ' A token can only be sold where it was issued.' : ''}
-        </Txt>
-      ) : null}
-      {row && row.status !== 'tradable' ? <Notice>This token can’t be traded at this size right now.</Notice> : null}
-
-      <View className="gap-2">
-        <Segmented<Mode>
-          label="Practice or real trade"
-          onChange={(next) => {
-            setMode(next)
-            // What "all" means differs between practice and real holdings.
-            amount.setSellAll(false)
+    <View className="flex-1 bg-background">
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="gap-6 px-4 pb-8 pt-2"
+        keyboardShouldPersistTaps="handled"
+      >
+        <Stack.Screen
+          options={{
+            headerRight: () => (
+              <View
+                className={cn(
+                  'rounded-full border px-3 py-1',
+                  mode === 'practice' ? 'border-border bg-surface' : 'border-success/50 bg-success/15',
+                )}
+              >
+                <Txt className={cn('text-xs font-semibold', mode === 'real' && 'text-success')}>
+                  {mode === 'practice' ? 'Practice' : 'Real money'}
+                </Txt>
+              </View>
+            ),
+            title: `${verb} ${symbol}`,
           }}
-          options={[
-            { label: 'Practice', value: 'practice' },
-            { disabled: !access?.allowed, label: 'Real money', value: 'real' },
-          ]}
-          value={mode}
         />
-        <Txt className="text-sm text-muted">
-          {access && !access.allowed
-            ? access.message
-            : mode === 'practice'
-              ? 'Uses the live price and your wallet’s signature. No money moves.'
-              : 'Swaps on Solana through Jupiter. Your wallet asks you to approve it.'}
-        </Txt>
-      </View>
 
-      {mode === 'real' ? (
-        <View className="gap-4">
-          <View className="gap-2">
-            <Txt className="text-sm text-muted">{side === 'buy' ? 'Pay with' : 'Receive'}</Txt>
-            <Segmented<PayToken>
-              label={side === 'buy' ? 'Pay with' : 'Receive'}
-              onChange={setPayWith}
-              options={[
-                { label: 'USDC', value: 'USDC' },
-                { label: 'SOL', value: 'SOL' },
-                { label: 'SKR', value: 'SKR' },
-              ]}
-              value={payWith}
+        {params.alertTarget && asset ? (
+          <Notice>
+            Price alert: {asset.name} is at {formatUsd(Number(params.alertPrice))},{' '}
+            {Number(params.alertPrice) <= Number(params.alertTarget) ? 'at or below' : 'at or above'} your{' '}
+            {formatUsd(Number(params.alertTarget))}.{' '}
+            {side === 'buy'
+              ? 'This trade uses the issuer with the best price right now.'
+              : 'This sale uses the issuer whose tokens you hold.'}
+          </Notice>
+        ) : null}
+        {!params.mint && comparison && !comparison.bestMint ? (
+          <Notice>No issuer is quoting this trade right now. Try another amount, or come back later.</Notice>
+        ) : null}
+        <AmountField amount={amount} max={maxAmount} price={price} side={side} symbol={symbol} />
+
+        {quoteError && !comparison ? (
+          <Notice action={<Button onPress={() => void refetch()}>Try again</Button>} tone="danger">
+            {quoteError.message}
+          </Notice>
+        ) : null}
+        {!comparison && !quoteError ? <ActivityIndicator /> : null}
+
+        {row && asset ? (
+          <Card className={cn('gap-3 p-4', !quoteReady && 'opacity-50')}>
+            <Line
+              label={side === 'buy' ? 'You get about' : 'You sell'}
+              strong
+              value={`${formatUnits(row.units)} ${symbol}`}
             />
-          </View>
-          {!eligible ? (
-            <Notice
-              action={
-                <Button onPress={() => setEligible(true)} variant="secondary">
-                  I confirm
-                </Button>
+            <Line
+              label={side === 'buy' ? 'You pay' : 'You receive about'}
+              strong
+              value={formatUsd('usd' in size && side === 'buy' ? size.usd : (row.units ?? 0) * (row.truePrice ?? 0))}
+            />
+            <Line label={`Price per ${unitName(asset.type)}`} strong value={formatUsd(row.truePrice)} />
+            <Line label="Against market price" value={formatPct(row.premiumPct)} />
+            <Line label="Issued by" value={row.issuerName} />
+            <Line
+              label="Token"
+              value={`${row.symbol.toUpperCase()}, ${formatUnits(row.unitsPerToken)} ${unitName(asset.type, 2)} each`}
+            />
+            <Line
+              label="Jupiter fee"
+              value={
+                row.feeBps === null
+                  ? 'Included in the price'
+                  : `${(row.feeBps / 100).toFixed(2)}%, about ${formatUsd(feeUsd(row.feeBps, side === 'buy' && 'usd' in size ? size.usd : (row.units ?? 0) * (row.truePrice ?? 0)))}, included`
               }
-            >
-              Tokenized stocks are not offered everywhere. Confirm that you are not a US person, that you are allowed to
-              buy them where you live, and that you understand you could lose money.
-            </Notice>
-          ) : null}
+            />
+          </Card>
+        ) : null}
+        {row && best && formatUsd(best.truePrice) !== formatUsd(row.truePrice) && row.status === 'tradable' ? (
+          <Txt className="text-sm text-muted">
+            {side === 'buy'
+              ? `${best.issuerName} is cheaper at this size: ${formatUsd(best.truePrice)}`
+              : `${best.issuerName}’s token sells for more at this size: ${formatUsd(best.truePrice)}`}{' '}
+            per {asset ? unitName(asset.type) : 'share'}.
+            {side === 'sell' ? ' A token can only be sold where it was issued.' : ''}
+          </Txt>
+        ) : null}
+        {row && row.status !== 'tradable' ? <Notice>This token can’t be traded at this size right now.</Notice> : null}
+
+        <View className="gap-2">
+          <Segmented<Mode>
+            label="Practice or real trade"
+            onChange={(next) => {
+              setMode(next)
+              // What "all" means differs between practice and real holdings.
+              amount.setSellAll(false)
+            }}
+            options={[
+              { label: 'Practice', value: 'practice' },
+              { disabled: !access?.allowed, label: 'Real money', value: 'real' },
+            ]}
+            value={mode}
+          />
+          <Txt className="text-sm text-muted">
+            {access && !access.allowed
+              ? access.message
+              : mode === 'practice'
+                ? 'Uses the live price and your wallet’s signature. No money moves.'
+                : 'Swaps on Solana through Jupiter. Your wallet asks you to approve it.'}
+          </Txt>
         </View>
-      ) : null}
 
-      {notEnoughToSell ? (
-        <Notice>
-          {heldUnits > 0
-            ? `You have ${formatUnits(heldUnits)} ${symbol} to sell${mode === 'practice' ? ' in practice' : ' from this issuer'}. Enter a smaller amount.`
-            : `You don’t have any ${symbol} to sell${mode === 'practice' ? ' in practice' : ' from this issuer'} yet.`}
-        </Notice>
-      ) : null}
-
-      {notEnoughCash && cash ? (
-        <Notice>
-          This wallet has {formatUnits(cash.amount)} {payWith}, worth {formatUsd(cash.valueUsd)}. Add more, enter a
-          smaller amount, or use Practice.
-        </Notice>
-      ) : null}
-
-      {actionError ? (
-        <Notice
-          action={
-            isNoWallet(actionError) ? (
-              <Button
-                onPress={() =>
-                  void Linking.openURL('https://play.google.com/store/apps/details?id=com.solflare.mobile')
+        {mode === 'real' ? (
+          <View className="gap-4">
+            <View className="gap-2">
+              <Txt className="text-sm text-muted">{side === 'buy' ? 'Pay with' : 'Receive'}</Txt>
+              <Segmented<PayToken>
+                label={side === 'buy' ? 'Pay with' : 'Receive'}
+                onChange={setPayWith}
+                options={[
+                  { label: 'USDC', value: 'USDC' },
+                  { label: 'SOL', value: 'SOL' },
+                  { label: 'SKR', value: 'SKR' },
+                ]}
+                value={payWith}
+              />
+            </View>
+            {!eligible ? (
+              <Notice
+                action={
+                  <Button onPress={() => setEligible(true)} variant="secondary">
+                    I confirm
+                  </Button>
                 }
               >
-                Get Solflare
-              </Button>
-            ) : undefined
-          }
-          tone="danger"
-        >
-          {isNoWallet(actionError)
-            ? 'No Solana wallet was found on this phone. Install one, then come back here.'
-            : isWalletCancel(actionError)
-              ? 'You closed the wallet without approving. Nothing happened.'
-              : actionError.message}
-        </Notice>
-      ) : null}
+                Tokenized stocks are not offered everywhere. Confirm that you are not a US person, that you are allowed
+                to buy them where you live, and that you understand you could lose money.
+              </Notice>
+            ) : null}
+          </View>
+        ) : null}
 
-      {!address ? (
-        <Button isDisabled={connect.isPending} onPress={() => connect.mutate()} size="lg">
-          {connect.isPending ? 'Opening your wallet' : 'Connect wallet'}
-        </Button>
-      ) : (
-        <Button
-          isDisabled={
-            !quoteReady || trade.isPending || notEnoughToSell || notEnoughCash || (mode === 'real' && !eligible)
-          }
-          onPress={() => trade.mutate()}
-          size="lg"
-        >
-          {trade.isPending
-            ? 'Approve in your wallet'
-            : mode === 'practice'
-              ? `Practice ${verb.toLowerCase()} ${sizeLabel}`
-              : 'usd' in size
-                ? `${verb} ${sizeLabel} of ${symbol}`
-                : `${verb} ${sizeLabel}`}
-        </Button>
-      )}
-      <DataSource market quotes />
-    </ScrollView>
+        {notEnoughToSell ? (
+          <Notice>
+            {heldUnits > 0
+              ? `You have ${formatUnits(heldUnits)} ${symbol} to sell${mode === 'practice' ? ' in practice' : ' from this issuer'}. Enter a smaller amount.`
+              : `You don’t have any ${symbol} to sell${mode === 'practice' ? ' in practice' : ' from this issuer'} yet.`}
+          </Notice>
+        ) : null}
+
+        {notEnoughCash && cash ? (
+          <Notice>
+            This wallet has {formatUnits(cash.amount)} {payWith}, worth {formatUsd(cash.valueUsd)}. Add more, enter a
+            smaller amount, or use Practice.
+          </Notice>
+        ) : null}
+
+        {actionError ? (
+          <Notice
+            action={
+              isNoWallet(actionError) ? (
+                <Button
+                  onPress={() =>
+                    void Linking.openURL('https://play.google.com/store/apps/details?id=com.solflare.mobile')
+                  }
+                >
+                  Get Solflare
+                </Button>
+              ) : undefined
+            }
+            tone="danger"
+          >
+            {isNoWallet(actionError)
+              ? 'No Solana wallet was found on this phone. Install one, then come back here.'
+              : isWalletCancel(actionError)
+                ? 'You closed the wallet without approving. Nothing happened.'
+                : actionError.message}
+          </Notice>
+        ) : null}
+
+        <DataSource market quotes />
+      </ScrollView>
+      <View
+        className="gap-2 border-t border-border bg-background px-4 pt-3"
+        style={{ paddingBottom: insets.bottom + 12 }}
+      >
+        {!address ? (
+          <Button isDisabled={connect.isPending} onPress={() => connect.mutate()} size="lg">
+            {connect.isPending ? 'Opening your wallet' : 'Connect wallet'}
+          </Button>
+        ) : (
+          <Button
+            isDisabled={
+              !quoteReady || trade.isPending || notEnoughToSell || notEnoughCash || (mode === 'real' && !eligible)
+            }
+            onPress={() => trade.mutate()}
+            size="lg"
+          >
+            {trade.isPending
+              ? 'Approve in your wallet'
+              : mode === 'practice'
+                ? `Practice ${verb.toLowerCase()} ${sizeLabel}`
+                : 'usd' in size
+                  ? `${verb} ${sizeLabel} of ${symbol}`
+                  : `${verb} ${sizeLabel}`}
+          </Button>
+        )}
+      </View>
+    </View>
   )
 }
 
@@ -343,13 +367,17 @@ const feeUsd = (bps: number, usd: number) => (usd * bps) / 10_000
 function TradeDone({ result, symbol, unit }: { result: TradeResult; symbol: string; unit: string }) {
   const router = useRouter()
   const insets = useSafeAreaInsets()
+  const { colors } = useTheme()
   const practice = result.kind === 'practice'
   const side = practice ? result.quote.side : result.side
   const units = practice ? result.quote.units : result.units
   return (
     <View className="flex-1 justify-between bg-background px-4 pt-8" style={{ paddingBottom: insets.bottom + 24 }}>
-      <Stack.Screen options={{ title: practice ? 'Practice trade' : 'Trade complete' }} />
-      <View className="gap-3">
+      <Stack.Screen options={{ headerRight: () => null, title: practice ? 'Practice trade' : 'Trade complete' }} />
+      <View className="gap-4">
+        <View className="h-16 w-16 items-center justify-center rounded-full bg-success/15">
+          <Ionicons color={colors.success} name="checkmark" size={34} />
+        </View>
         <Txt className="text-3xl font-bold">
           {side === 'buy' ? 'You bought' : 'You sold'} {formatUnits(units)} {symbol}
         </Txt>
