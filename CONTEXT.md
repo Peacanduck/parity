@@ -118,6 +118,7 @@ It is for people outside the US who already use a Solana wallet and want stock e
 
 **Parity's trade fee, built but switched off**
 - The API sends `referralAccount` and `referralFee` on every Jupiter quote and order when `JUPITER_REFERRAL_ACCOUNT` and `PARITY_FEE_BPS` (50 to 255) are set, and reports `parityFeeBps`. The trade screen then shows a "Parity fee" line, and the result screen mentions it. Jupiter keeps 20% of it.
+- Deployed on 12 December with the fee off: the live API reports `parityFeeBps: 0`, and the terms say a fee may be added.
 - To switch it on: create the referral account at referral.jup.ag (the user signs), create its token accounts for USDC, SOL and the stock tokens (a missing one means that trade carries no fee), set both values with `wrangler secret put`, and deploy. Then check one live quote: Jupiter's docs don't say whether its `feeBps` already includes the referral fee. If it does, the trade screen counts it twice.
 
 **Not started**
