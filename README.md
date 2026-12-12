@@ -55,6 +55,16 @@ Everything here works in the release APK and was checked on a Seeker unless it s
 - **SKR.** Portfolio shows your SKR balance in dollars, and a buy can be paid with SKR. Paying with SKR was checked on mainnet up to the unsigned order, not yet with a signed trade.
 - **Release-signed APK** with an `https` app identity, ready for the dApp Store.
 
+## Business model
+
+The comparison and practice mode stay free. Parity plans to earn in three ways, all shown before anyone pays:
+
+- **A trade fee** through Jupiter's referral program. It's built and switched off; Jupiter allows 0.5% to 2.55%.
+- **Parity Pro**: more price alerts, alerts when one issuer gets cheaper per share than another, and portfolio export, paid monthly in SKR or USDC. Seeker Genesis Token holders get a discount.
+- **A paid API** for wallets, bots and AI agents, sold per call over x402 in USDC on Solana.
+
+Details and open questions are in [docs/monetization.md](docs/monetization.md).
+
 ## Run it yourself
 
 Needs Node 22.13 or later. Run from the repo root.
