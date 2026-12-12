@@ -51,8 +51,16 @@ describe('region gate on /v1/order', () => {
 describe('funds check on /v1/order', () => {
   const OTHER = '9BB7Tt5uE5VdRsxA5XRqrjwNaq8XtgAUQW8czA6ymUPG'
 
-  /** Answers for Solana and Jupiter. Jupiter returns a transaction whatever the wallet holds, as it does live. */
-  function stubChain(wallet: { usdc: string; lamports: number; feePayer?: string }) {
+  /**
+   * Answers for Solana and Jupiter. By default Jupiter returns a transaction whatever the wallet holds, as it does
+   * for market makers. `jupiter` makes it refuse orders that name a wallet, or refuse everything, as pools can.
+   */
+  function stubChain(wallet: {
+    usdc: string
+    lamports: number
+    feePayer?: string
+    jupiter?: 'refuses-wallet' | 'no-route'
+  }) {
     const answers: Record<string, unknown> = {
       getMultipleAccounts: { value: [{ owner: 'p', data: { parsed: { type: 'mint', info: { decimals: 8 } } } }] },
       getBalance: { value: wallet.lamports },
@@ -68,6 +76,10 @@ describe('funds check on /v1/order', () => {
         if (String(url) === env.SOLANA_RPC_URL) {
           return Response.json({ result: answers[JSON.parse(String(init?.body)).method as string] })
         }
+        const withWallet = new URL(String(url)).searchParams.has('taker')
+        if (wallet.jupiter === 'no-route' || (wallet.jupiter === 'refuses-wallet' && withWallet)) {
+          return Response.json({ error: 'Failed to get quotes' }, { status: 400 })
+        }
         return Response.json({
           inAmount: '10000000',
           outAmount: '7833672',
@@ -81,8 +93,8 @@ describe('funds check on /v1/order', () => {
       }),
     )
   }
-  const buy = () =>
-    call('/v1/order', { body: { taker: WALLET, mint: nvidiaX, side: 'buy', usd: 10 }, cf: { country: 'ZA' } })
+  const buy = (usd = 10) =>
+    call('/v1/order', { body: { taker: WALLET, mint: nvidiaX, side: 'buy', usd }, cf: { country: 'ZA' } })
 
   it('refuses a wallet that cannot pay, even though Jupiter built the order', async () => {
     stubChain({ usdc: '9999999', lamports: 1e9 })
@@ -106,6 +118,17 @@ describe('funds check on /v1/order', () => {
   it('allows a funded wallet', async () => {
     stubChain({ usdc: '10000000', lamports: 1e7 })
     expect((await buy()).status).toBe(200)
+  })
+  it('says what the wallet lacks when Jupiter refuses it', async () => {
+    stubChain({ usdc: '0', lamports: 0, jupiter: 'refuses-wallet' })
+    expect(await errorCode(await buy())).toBe('insufficient_funds')
+    stubChain({ usdc: '10000000', lamports: 1_700_000, jupiter: 'refuses-wallet' })
+    expect(await errorCode(await buy())).toBe('insufficient_sol')
+  })
+  it('reports no route only when nobody quotes the trade at all', async () => {
+    stubChain({ usdc: '10000000', lamports: 1e7, jupiter: 'no-route' })
+    // Another amount, because quotes are cached for 10 seconds.
+    expect(await errorCode(await buy(9))).toBe('no_route')
   })
 })
 

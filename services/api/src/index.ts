@@ -17,7 +17,7 @@ import { cors } from 'hono/cors'
 import { assetChart, assetMarket, listAssets, onchainStats, solPrice } from './coingecko'
 import { compareAsset } from './compare'
 import { ApiError, badAmount, type Env } from './env'
-import { execute, order, PAY_TOKENS, takerFeeLamports, type PayToken } from './jupiter'
+import { execute, order, PAY_TOKENS, quote, takerFeeLamports, type PayToken } from './jupiter'
 import { portfolio } from './portfolio'
 import { findAsset, findToken, issuerCount } from './registry'
 import { decodeAddress, fromBase64, seal, verifySeal, verifyWalletSignature } from './signing'
@@ -195,22 +195,33 @@ app.post('/v1/order', async (c) => {
     solLamports(c.env, taker),
     spendsSol ? null : tokenBalance(c.env, taker, inputMint),
   ])
+  const spendSymbol = side === 'buy' ? payWith : token.symbol.toUpperCase()
+  const has = held ?? lamports
+  const notEnough = (needs: bigint) => {
+    // Rounded up, so a tiny gap never reads as zero. Left out for sales: token counts can differ from share counts.
+    const short = Math.ceil(rawToTokens(needs - has, pay.decimals) * 1e6) / 1e6
+    const detail =
+      side === 'buy' ? ` This trade needs ${formatUnits(short)} ${spendSymbol} more than this wallet has.` : ''
+    return new ApiError(409, 'insufficient_funds', `Not enough ${spendSymbol}.${detail}`)
+  }
+
   if (!result) {
+    // Jupiter gives the same "no quotes" answer when the wallet can't pay, so find out which it is.
+    if (has < BigInt(amount)) throw notEnough(BigInt(amount))
+    if (await quote(c.env, inputMint, outputMint, amount)) {
+      throw new ApiError(
+        409,
+        'insufficient_sol',
+        'This trade needs a little SOL for network fees and a new token account. Add about 0.01 SOL and try again.',
+      )
+    }
     throw new ApiError(409, 'no_route', 'No one is quoting this trade right now. Try another issuer or amount.')
   }
 
   // Jupiter builds market-maker orders even for empty wallets, so check before anyone is asked to sign.
   const fees = takerFeeLamports(result, taker)
-  const spendSymbol = side === 'buy' ? payWith : token.symbol.toUpperCase()
   const needs = BigInt(amount) + (spendsSol ? fees : 0n)
-  const has = held ?? lamports
-  if (has < needs) {
-    // Rounded up, so a tiny gap never reads as zero. Left out for sales: token counts can differ from share counts.
-    const short = Math.ceil(rawToTokens(needs - has, pay.decimals) * 1e6) / 1e6
-    const detail =
-      side === 'buy' ? ` This trade needs ${formatUnits(short)} ${spendSymbol} more than this wallet has.` : ''
-    throw new ApiError(409, 'insufficient_funds', `Not enough ${spendSymbol}.${detail}`)
-  }
+  if (has < needs) throw notEnough(needs)
   if (!spendsSol && lamports < fees) {
     throw new ApiError(
       409,
