@@ -108,8 +108,12 @@ It is for people outside the US who already use a Solana wallet and want stock e
 **Privacy and terms, written but not yet live**
 - Plain-words pages in `services/api/public` (`/privacy`, `/terms`), linked at the bottom of Portfolio. They need the same API deploy as the icon. Questions go to GitHub issues, which assumes the repo will be `Peacanduck/parity`.
 
+**README**
+- Judge path, setup, "How Coingecko API is used", "How Solana Mobile is used", and four screenshots from the release build on the emulator (`docs/screenshots`). Its APK link points at the latest GitHub release, which doesn't exist yet.
+- Paying with SKR builds an unsigned order on mainnet (checked with an SKR holder's address on 12 December). Not yet signed.
+
 **Not started**
-- README, screenshots, video
+- Video
 - Public GitHub repo and a GitHub release with the APK. Ask before pushing or making anything public.
 - Web app: read-only pages first, then trading
 
