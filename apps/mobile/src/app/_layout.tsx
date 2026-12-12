@@ -11,8 +11,6 @@ import * as SplashScreen from 'expo-splash-screen'
 import { Stack } from 'expo-router/stack'
 import { useEffect } from 'react'
 
-// Defines the background check, which must exist before Android asks to run it.
-import '@/features/alerts/background'
 import { AlertsBridge } from '@/features/alerts/alerts-bridge'
 import { AppProviders } from '@/features/core/data-access/app-providers'
 import { useTheme } from '@/features/shell/data-access/use-theme'
