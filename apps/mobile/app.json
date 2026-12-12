@@ -43,7 +43,22 @@
       "expo-status-bar",
       "expo-font",
       "./plugins/with-short-native-paths",
-      "./plugins/with-release-signing"
+      "./plugins/with-release-signing",
+      [
+        "expo-notifications",
+        {
+          "color": "#0c131f"
+        }
+      ],
+      "expo-background-task",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "extraProguardRules": "-keep class * extends androidx.room.RoomDatabase { <init>(); }"
+          }
+        }
+      ]
     ],
     "scheme": "parity",
     "slug": "parity",

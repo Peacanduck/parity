@@ -96,6 +96,8 @@ The keystore lives outside the repo. Without `-PparityKeystore` the build uses t
 - **Fonts.** Each weight is its own family. Use `Txt` from `@/ui`, because `font-sans` next to `font-bold` cancels the bold.
 - **Metro and `CI=1`.** It turns off file watching, so the app keeps running old code.
 - **Links reuse screens.** Opening a link to a route that is already showing keeps its old state. `trade/[id].tsx` sets a `key` from its parameters for this reason.
+- **Release builds shrink code with R8.** A library that creates classes by reflection can work in dev and crash in release. WorkManager did: `app.json` keeps Room database constructors through `expo-build-properties`. Always run the release APK after adding a native library.
+- **Testing background alerts.** A dev build needs Metro to run JavaScript in the background, so test with a release build. Force-stopping the app clears its notifications and makes WorkManager reschedule its job under a new ID: use `am kill` after going home, then look the job up again with `dumpsys jobscheduler`.
 - **Wallets.** Use `useWallet` in `features/wallet/data-access`, never `useMobileWallet` directly. It picks Seeker Connect on a Seeker and Mobile Wallet Adapter elsewhere.
 - **Wallet logs.** The wallet library writes connection tokens to logcat, even in release builds. Delete any log you save.
 - **Wallet identity.** The app's identity address must be `https`. Seeker's wallet can end the session for a custom scheme.

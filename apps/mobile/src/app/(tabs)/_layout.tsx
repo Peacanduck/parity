@@ -35,6 +35,15 @@ export default function TabsLayout() {
           title: 'Portfolio',
         }}
       />
+      <Tabs.Screen
+        name="alerts"
+        options={{
+          tabBarIcon: ({ color, focused, size }) => (
+            <Ionicons color={color as string} name={focused ? 'notifications' : 'notifications-outline'} size={size} />
+          ),
+          title: 'Alerts',
+        }}
+      />
     </Tabs>
   )
 }

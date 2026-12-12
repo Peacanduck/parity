@@ -24,12 +24,22 @@ const PRACTICE_SLIDER_USD = 1_000
 /** Kept back when paying with SOL, because the wallet also pays network fees in SOL. */
 const SOL_FOR_FEES = 0.005
 
-type Params = { id: string; mint: string; side?: Side; usd?: string }
+type Params = {
+  id: string
+  /** Left out by price alerts: the trade then uses the issuer with the best price when it opens. */
+  mint?: string
+  side?: Side
+  usd?: string
+  alertPrice?: string
+  alertTarget?: string
+}
 
 /** A link opened while a trade is already on screen reuses that screen, so a new trade must start from scratch. */
 export default function TradeScreen() {
   const params = useLocalSearchParams<Params>()
-  return <TradeForm key={[params.id, params.mint, params.side, params.usd].join(':')} params={params} />
+  return (
+    <TradeForm key={[params.id, params.mint, params.side, params.usd, params.alertPrice].join(':')} params={params} />
+  )
 }
 
 function TradeForm({ params }: { params: Params }) {
@@ -55,13 +65,15 @@ function TradeForm({ params }: { params: Params }) {
   })
   const practiceHeld = usePracticePositions(address).find((position) => position.assetId === params.id)?.units ?? 0
 
-  const row = comparison?.rows.find((item) => item.mint === params.mint)
+  // Chosen once, so the issuer doesn't change under someone's thumb when prices refresh.
+  const [bestAtOpen, setBestAtOpen] = useState<string | null>(null)
+  if (!params.mint && !bestAtOpen && comparison?.bestMint) setBestAtOpen(comparison.bestMint)
+  const mint = params.mint ?? bestAtOpen ?? ''
+  const row = comparison?.rows.find((item) => item.mint === mint)
   const best = comparison?.rows.find((item) => item.mint === comparison.bestMint)
-  const access = comparison?.access[params.mint]
+  const access = comparison?.access[mint]
   const mode: Mode = storedMode === 'real' && access?.allowed ? 'real' : 'practice'
-  const holding = portfolio?.positions
-    .flatMap((position) => position.holdings)
-    .find((item) => item.mint === params.mint)
+  const holding = portfolio?.positions.flatMap((position) => position.holdings).find((item) => item.mint === mint)
   const symbol = asset?.symbol.toUpperCase() ?? ''
   const quoteReady = row?.status === 'tradable' && !isPlaceholderData && !amount.pending
 
@@ -129,6 +141,16 @@ function TradeForm({ params }: { params: Params }) {
     >
       <Stack.Screen options={{ title: `${verb} ${symbol}` }} />
 
+      {params.alertTarget && asset ? (
+        <Notice>
+          Price alert: {asset.name} is at {formatUsd(Number(params.alertPrice))},{' '}
+          {Number(params.alertPrice) <= Number(params.alertTarget) ? 'at or below' : 'at or above'} your{' '}
+          {formatUsd(Number(params.alertTarget))}. This trade uses the issuer with the best price right now.
+        </Notice>
+      ) : null}
+      {!params.mint && comparison && !comparison.bestMint ? (
+        <Notice>No issuer is quoting this trade right now. Try another amount, or come back later.</Notice>
+      ) : null}
       <AmountField amount={amount} max={maxAmount} price={price} side={side} symbol={symbol} />
 
       {quoteError && !comparison ? (

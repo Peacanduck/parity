@@ -1,6 +1,6 @@
 import { formatCompactUsd, formatPct, formatUsd } from '@parity/core'
 import { useQuery } from '@tanstack/react-query'
-import { Stack, useLocalSearchParams } from 'expo-router'
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import { Button } from 'heroui-native/button'
 import { cn } from 'heroui-native/utils'
 import { ActivityIndicator, ScrollView, View } from 'react-native'
@@ -12,6 +12,7 @@ import { AssetIcon, changeClass, Notice, Txt } from '@/ui'
 
 export default function AssetScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
+  const router = useRouter()
   const {
     data: asset,
     error,
@@ -50,6 +51,12 @@ export default function AssetScreen() {
               </Txt>
             </View>
           </View>
+          <Button
+            onPress={() => router.push({ params: { id: asset.id }, pathname: '/alert/[id]' })}
+            variant="secondary"
+          >
+            Set price alert
+          </Button>
           <IssuerComparison assetId={asset.id} type={asset.type} />
           <View className="gap-2">
             <Txt className="text-xl font-bold">Price history</Txt>

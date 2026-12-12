@@ -77,22 +77,23 @@ It is for people outside the US who already use a Solana wallet and want stock e
 - The `.skr` name and the "Seeker verified" Genesis Token badge
 
 **Built but not proven**
+- Price alerts. Setting one, "Check now", the notification, and opening a pre-filled trade at the best issuer work on the emulator, from an open or closed app. The background check is not proven yet.
 - Amount slider and exact amounts in dollars or shares. Tested in practice mode; the live API supports it. Not yet used for a real trade.
 - A real sell
 - Paying with SKR or SOL, and practice sells
 
 **Not started**
-- Price alerts with a pre-filled trade
 - App icon, README, screenshots, video
 - Privacy and terms pages
 - Web app: read-only pages first, then trading
 
-If time runs short, cut in this order: web trading, alerts, SKR payment, selling. Never cut the comparison, practice mode, or testing the release APK.
+If time runs short, cut in this order: web trading, SKR payment, selling. Never cut the comparison, practice mode, or testing the release APK.
 
 ## Known limits
 
 - USDC is treated as exactly $1.
 - Cloudflare's free plan allows 10 ms of processing per request. A first portfolio load uses about 25 to 60 ms. None has been refused so far, but if "error 1102" appears, move to the paid plan.
 - Jupiter's free key is shared by all users. See [REFERENCE.md](REFERENCE.md#limits).
-- Practice trades are saved only on the phone.
+- Practice trades and price alerts are saved only on the phone.
+- Alerts compare against the CoinGecko tokenized market price, not a live quote, so they cost no Jupiter calls. Android runs the background check at most every 15 minutes, often later.
 - The region lists are a good-faith copy of published terms, not legal advice.

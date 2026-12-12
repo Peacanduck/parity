@@ -11,6 +11,9 @@ import * as SplashScreen from 'expo-splash-screen'
 import { Stack } from 'expo-router/stack'
 import { useEffect } from 'react'
 
+// Defines the background check, which must exist before Android asks to run it.
+import '@/features/alerts/background'
+import { AlertsBridge } from '@/features/alerts/alerts-bridge'
 import { AppProviders } from '@/features/core/data-access/app-providers'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 
@@ -28,6 +31,7 @@ export default function Layout() {
   return (
     <AppProviders>
       <Screens />
+      <AlertsBridge />
     </AppProviders>
   )
 }
@@ -47,6 +51,7 @@ function Screens() {
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="asset/[id]" options={{ title: '' }} />
       <Stack.Screen name="trade/[id]" options={{ title: 'Trade' }} />
+      <Stack.Screen name="alert/[id]" options={{ title: 'New price alert' }} />
     </Stack>
   )
 }
