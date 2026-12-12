@@ -92,6 +92,8 @@ export interface Order {
   payWith: PayToken
   units: number
   feeBps: number | null
+  /** Parity's own fee in basis points, included in the price. Missing from older API versions. */
+  parityFeeBps?: number
   /** SOL this wallet pays for network fees. Zero when Jupiter covers them. */
   networkFeeSol?: number
   priceImpactPct: number | null

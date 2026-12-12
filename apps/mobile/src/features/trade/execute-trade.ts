@@ -18,6 +18,7 @@ export type TradeResult =
       signature: string
       units: number
       feeBps: number | null
+      parityFeeBps: number
       networkFeeSol: number | null
     }
 
@@ -83,6 +84,7 @@ export async function realTrade(input: {
     signature: result.signature,
     units: order.units,
     feeBps: order.feeBps,
+    parityFeeBps: order.parityFeeBps ?? 0,
     // Older API versions don't report it.
     networkFeeSol: order.networkFeeSol ?? null,
   }

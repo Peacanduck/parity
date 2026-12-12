@@ -10,7 +10,7 @@ import {
 } from '@parity/core'
 import { assetMarket, onchainStats } from './coingecko'
 import { badAmount, type Env } from './env'
-import { PAY_TOKENS, quote } from './jupiter'
+import { parityFee, PAY_TOKENS, quote } from './jupiter'
 import type { RegistryAsset } from './registry'
 import { mintInfos } from './solana'
 
@@ -73,5 +73,6 @@ export async function compareAsset(env: Env, asset: RegistryAsset, side: Side, s
       }
     }),
   )
-  return compare(asset.id, inputs, { side, usd, referencePrice, nowMs: now })
+  const parityFeeBps = parityFee(env)?.bps ?? 0
+  return compare(asset.id, inputs, { side, usd, referencePrice, nowMs: now, parityFeeBps })
 }

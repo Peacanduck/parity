@@ -55,6 +55,7 @@ It is for people outside the US who already use a Solana wallet and want stock e
 | Purchases sized in dollars, sales in dollars or exact shares | A swap fixes what goes in, not what comes out, so only a sale can name exact shares. |
 | Price alerts live on the phone | No server keeps a list of people's alerts. They use the CoinGecko price, so they cost no Jupiter calls. |
 | No limit orders | Jupiter's need a custodial vault and don't confirm support for these tokens. Alerts that open a trade cover the need. |
+| Parity's trade fee through Jupiter's referral program, built but off | The user wanted 0.02%, but Jupiter's order API only accepts 50 to 255 basis points. `/build` allows other fees but loses market makers and gasless orders. |
 
 ## Progress
 
@@ -114,6 +115,10 @@ It is for people outside the US who already use a Solana wallet and want stock e
 **README**
 - Judge path, setup, "How Coingecko API is used", "How Solana Mobile is used", and four screenshots from the release build on the emulator (`docs/screenshots`). Its APK link points at the latest GitHub release, which doesn't exist yet.
 - Paying with SKR builds an unsigned order on mainnet (checked with an SKR holder's address on 12 December). Not yet signed.
+
+**Parity's trade fee, built but switched off**
+- The API sends `referralAccount` and `referralFee` on every Jupiter quote and order when `JUPITER_REFERRAL_ACCOUNT` and `PARITY_FEE_BPS` (50 to 255) are set, and reports `parityFeeBps`. The trade screen then shows a "Parity fee" line, and the result screen mentions it. Jupiter keeps 20% of it.
+- To switch it on: create the referral account at referral.jup.ag (the user signs), create its token accounts for USDC, SOL and the stock tokens (a missing one means that trade carries no fee), set both values with `wrangler secret put`, and deploy. Then check one live quote: Jupiter's docs don't say whether its `feeBps` already includes the referral fee. If it does, the trade screen counts it twice.
 
 **Not started**
 - Video

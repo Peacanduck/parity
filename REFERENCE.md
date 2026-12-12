@@ -57,6 +57,8 @@ Errors look like `{ "error": { "code", "message" } }`, and `message` is written 
 | `SOLANA_RPC_URL` | Yes | Must accept Cloudflare Workers and wallet-balance lookups, for example Helius |
 | `QUOTE_SIGNING_SECRET` | Yes | At least 32 random characters |
 | `JUPITER_API_KEY` | For real use | Without it, about one quote every two seconds |
+| `JUPITER_REFERRAL_ACCOUNT` | No | Parity's referral account from referral.jup.ag. With `PARITY_FEE_BPS`, turns on Parity's fee. |
+| `PARITY_FEE_BPS` | No | Parity's fee in basis points, 50 to 255 (Jupiter's limits). Anything else switches the fee off. |
 | `EXPO_PUBLIC_API_URL` | No | Overrides the app's API address. Without it, dev builds use localhost and release builds use the live API. Public, so never a key. |
 
 ### Limits

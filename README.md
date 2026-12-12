@@ -82,6 +82,7 @@ node scripts/smoke-api.mjs                                 # calls every read ro
 | `SOLANA_RPC_URL` | Yes | Must accept Cloudflare Workers and wallet-balance lookups, for example Helius |
 | `QUOTE_SIGNING_SECRET` | Yes | At least 32 random characters |
 | `JUPITER_API_KEY` | For real use | Without it, about one quote every two seconds |
+| `JUPITER_REFERRAL_ACCOUNT`, `PARITY_FEE_BPS` | No | Parity's own trade fee through Jupiter's referral program, 50 to 255 basis points. Off unless both are set. |
 
 To deploy, set each value with `npx wrangler secret put <NAME>` in `services/api`, then `npm run deploy`. To pick up newly listed tokens, put `COIN_GECKO_API` in a root `.env` and run `npm run registry` (about 1,100 CoinGecko calls).
 

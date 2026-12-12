@@ -142,7 +142,7 @@ export function rankRows(rows: IssuerRow[], side: Side): IssuerRow[] {
 export function compare(
   assetId: string,
   inputs: RowInput[],
-  options: { side: Side; usd: number; referencePrice: number | null; nowMs: number },
+  options: { side: Side; usd: number; referencePrice: number | null; nowMs: number; parityFeeBps?: number },
 ): Comparison {
   const rows = rankRows(
     inputs.map((input) => buildRow(input, options.referencePrice, options.nowMs / 1000)),
@@ -156,5 +156,6 @@ export function compare(
     bestMint: rows[0]?.status === 'tradable' ? rows[0].mint : null,
     rows,
     quotedAt: options.nowMs,
+    parityFeeBps: options.parityFeeBps ?? 0,
   }
 }

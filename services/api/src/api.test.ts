@@ -132,6 +132,51 @@ describe('funds check on /v1/order', () => {
   })
 })
 
+describe('Parity fee', () => {
+  const REFERRAL = '9BB7Tt5uE5VdRsxA5XRqrjwNaq8XtgAUQW8czA6ymUPG'
+  const jupiterUrls: URL[] = []
+  const tokens = { mint: 'm', tokenAmount: { amount: '1000000000000', decimals: 6 } }
+
+  async function order(settings: Partial<Env>, usd: number) {
+    jupiterUrls.length = 0
+    const answers: Record<string, unknown> = {
+      getMultipleAccounts: { value: [{ owner: 'p', data: { parsed: { type: 'mint', info: { decimals: 8 } } } }] },
+      getBalance: { value: 1e9 },
+      getTokenAccountsByOwner: { value: [{ account: { data: { parsed: { info: tokens } } } }] },
+    }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string | URL, init?: RequestInit) => {
+        if (String(url) === env.SOLANA_RPC_URL) {
+          return Response.json({ result: answers[JSON.parse(String(init?.body)).method as string] })
+        }
+        jupiterUrls.push(new URL(String(url)))
+        return Response.json({ inAmount: '10000000', outAmount: '7833672', transaction: 'AA==', requestId: 'r' })
+      }),
+    )
+    const body = JSON.stringify({ taker: WALLET, mint: nvidiaX, side: 'buy', usd })
+    const request = new Request('http://api/v1/order', { method: 'POST', body })
+    Object.defineProperty(request, 'cf', { value: { country: 'ZA' } })
+    const response = await app.fetch(request, { ...env, ...settings })
+    return ((await response.json()) as { parityFeeBps: number }).parityFeeBps
+  }
+
+  it('is off unless both settings are present', async () => {
+    expect(await order({ JUPITER_REFERRAL_ACCOUNT: REFERRAL }, 21)).toBe(0)
+    expect(jupiterUrls[0]!.searchParams.has('referralAccount')).toBe(false)
+  })
+  it('asks Jupiter for the fee and reports it', async () => {
+    expect(await order({ JUPITER_REFERRAL_ACCOUNT: REFERRAL, PARITY_FEE_BPS: '50' }, 22)).toBe(50)
+    expect(jupiterUrls[0]!.searchParams.get('referralAccount')).toBe(REFERRAL)
+    expect(jupiterUrls[0]!.searchParams.get('referralFee')).toBe('50')
+  })
+  it.each(['2', '256', '50.5', 'abc'])('switches off a fee of %s basis points', async (bps) => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    expect(await order({ JUPITER_REFERRAL_ACCOUNT: REFERRAL, PARITY_FEE_BPS: bps }, 23)).toBe(0)
+    expect(jupiterUrls[0]!.searchParams.has('referralFee')).toBe(false)
+  })
+})
+
 describe('trade size', () => {
   it.each([
     ['side=buy&units=1', 'bad_request'],

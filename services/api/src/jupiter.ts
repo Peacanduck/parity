@@ -1,5 +1,6 @@
 import { cached } from './cache'
 import { ApiError, type Env } from './env'
+import { decodeAddress } from './signing'
 
 const BASE = 'https://api.jup.ag/swap/v2'
 
@@ -33,8 +34,30 @@ const headers = (env: Env): Record<string, string> =>
   env.JUPITER_API_KEY ? { 'x-api-key': env.JUPITER_API_KEY.trim() } : {}
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
+/** Jupiter's referral program accepts fees in this range only. */
+export const REFERRAL_FEE_BPS = { min: 50, max: 255 } as const
+
+/**
+ * Parity's own fee, or null when it is switched off. A setting outside Jupiter's limits switches it off rather than
+ * breaking every quote.
+ */
+export function parityFee(env: Env): { account: string; bps: number } | null {
+  const account = env.JUPITER_REFERRAL_ACCOUNT?.trim()
+  const bps = Number(env.PARITY_FEE_BPS)
+  if (!account || !env.PARITY_FEE_BPS) return null
+  const inRange = Number.isInteger(bps) && bps >= REFERRAL_FEE_BPS.min && bps <= REFERRAL_FEE_BPS.max
+  if (!decodeAddress(account) || !inRange) {
+    console.error('parity fee ignored: needs a referral account and 50 to 255 basis points')
+    return null
+  }
+  return { account, bps }
+}
+
 /** Returns null when Jupiter has no route. Throws when it could not be asked. */
 async function requestOrder(env: Env, params: Record<string, string>): Promise<JupiterOrder | null> {
+  // Quotes carry the fee too, so the prices people compare are the prices they would pay.
+  const fee = parityFee(env)
+  if (fee) Object.assign(params, { referralAccount: fee.account, referralFee: String(fee.bps) })
   for (let attempt = 0; ; attempt++) {
     const response = await fetch(`${BASE}/order?${new URLSearchParams(params)}`, {
       headers: headers(env),

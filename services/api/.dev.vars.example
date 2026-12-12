@@ -2,3 +2,6 @@ COIN_GECKO_API=
 JUPITER_API_KEY=
 SOLANA_RPC_URL=https://solana-rpc.publicnode.com
 QUOTE_SIGNING_SECRET=
+# Optional: Parity's fee on trades. Both or neither. Fee in basis points, 50 to 255.
+JUPITER_REFERRAL_ACCOUNT=
+PARITY_FEE_BPS=

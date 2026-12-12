@@ -140,6 +140,9 @@ function TradeForm({ params }: { params: Params }) {
   const price = row?.truePrice ?? comparison?.referencePrice ?? asset?.price ?? null
   const sizeLabel = 'usd' in size ? formatUsd(size.usd) : `${formatUnits(size.units)} ${symbol}`
   const verb = side === 'buy' ? 'Buy' : 'Sell'
+  // Quotes include the fee in both modes, so practice shows what a real trade would cost.
+  const parityFeeBps = comparison?.parityFeeBps ?? 0
+  const tradeUsd = side === 'buy' && 'usd' in size ? size.usd : (row?.units ?? 0) * (row?.truePrice ?? 0)
   const actionError = trade.error ?? connect.error
 
   return (
@@ -216,6 +219,12 @@ function TradeForm({ params }: { params: Params }) {
                   : `${(row.feeBps / 100).toFixed(2)}%, about ${formatUsd(feeUsd(row.feeBps, side === 'buy' && 'usd' in size ? size.usd : (row.units ?? 0) * (row.truePrice ?? 0)))}, included`
               }
             />
+            {parityFeeBps > 0 ? (
+              <Line
+                label="Parity fee"
+                value={`${(parityFeeBps / 100).toFixed(2)}%, about ${formatUsd(feeUsd(parityFeeBps, tradeUsd))}, included`}
+              />
+            ) : null}
           </Card>
         ) : null}
         {row && best && formatUsd(best.truePrice) !== formatUsd(row.truePrice) && row.status === 'tradable' ? (
@@ -391,6 +400,9 @@ function TradeDone({ result, symbol, unit }: { result: TradeResult; symbol: stri
             {result.feeBps === null
               ? 'Jupiter’s fee was included in the price.'
               : `Jupiter’s fee of ${(result.feeBps / 100).toFixed(2)}% was included in the price.`}{' '}
+            {result.parityFeeBps > 0
+              ? `Parity’s fee of ${(result.parityFeeBps / 100).toFixed(2)}% was included too. `
+              : ''}
             {result.networkFeeSol === null
               ? ''
               : result.networkFeeSol > 0

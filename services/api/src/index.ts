@@ -17,7 +17,7 @@ import { cors } from 'hono/cors'
 import { assetChart, assetMarket, listAssets, onchainStats, solPrice } from './coingecko'
 import { compareAsset } from './compare'
 import { ApiError, badAmount, type Env } from './env'
-import { execute, order, PAY_TOKENS, quote, takerFeeLamports, type PayToken } from './jupiter'
+import { execute, order, parityFee, PAY_TOKENS, quote, takerFeeLamports, type PayToken } from './jupiter'
 import { portfolio } from './portfolio'
 import { findAsset, findToken, issuerCount } from './registry'
 import { decodeAddress, fromBase64, seal, verifySeal, verifyWalletSignature } from './signing'
@@ -244,6 +244,7 @@ app.post('/v1/order', async (c) => {
     payAmount: rawToTokens(side === 'buy' ? result.inAmount : result.outAmount, pay.decimals),
     units: tokens * unitsPerToken(token.issuerId, info, Date.now() / 1000),
     feeBps: result.feeBps ?? null,
+    parityFeeBps: parityFee(c.env)?.bps ?? 0,
     networkFeeSol: rawToTokens(fees, 9),
     priceImpactPct: result.priceImpact ?? null,
     gasless: result.gasless ?? false,

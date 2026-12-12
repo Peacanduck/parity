@@ -75,6 +75,8 @@ export interface Comparison {
   bestMint: string | null
   rows: IssuerRow[]
   quotedAt: number
+  /** Parity's own fee in basis points, already included in every row's truePrice. 0 when switched off. */
+  parityFeeBps: number
 }
 
 export interface AssetSummary {
