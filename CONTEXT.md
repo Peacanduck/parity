@@ -101,9 +101,11 @@ It is for people outside the US who already use a Solana wallet and want stock e
 - The other Android phone (not a Seeker)
 - Paying with SKR or SOL, and practice sells
 
+**Icons, made but not yet in a build**
+- A P whose bowl and an amber bar make an equals sign. `scripts/make-icons.py` draws every size: adaptive and themed launcher icons, splash, a one-colour notification icon for price alerts, and the icon wallets show during connect.
+- The app sends `identity.icon` as `icon.png`, relative to the identity address. The API serves it from `services/api/public`; the live API needs a deploy before wallets can show it.
+
 **Not started**
-- App icon. It is still the template's. Wallets also show a broken image during connect, because the app sends no icon: set `identity.icon` (relative to `https://parityapp.pydigital.xyz`) and serve the file from the API.
-- Notification icon for price alerts. Android draws the app icon in white, so it needs a simple one-colour shape.
 - README, screenshots, video
 - Privacy and terms pages, served from the API's domain
 - Public GitHub repo and a GitHub release with the APK. Ask before pushing or making anything public.

@@ -14,3 +14,6 @@ export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? (__DEV__ ? 'http://lo
  * It must be https: Seeker's wallet can end the session for a custom scheme.
  */
 export const IDENTITY_URI = LIVE_API
+
+/** How the app names itself to wallets. The icon path is relative to the identity address, served by the API. */
+export const IDENTITY = { name: 'Parity', uri: IDENTITY_URI, icon: 'icon.png' }

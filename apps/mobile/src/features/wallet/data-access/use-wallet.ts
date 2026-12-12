@@ -3,14 +3,14 @@ import { address, getTransactionDecoder, getTransactionEncoder, type Address } f
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 
-import { IDENTITY_URI } from '@/lib/config'
+import { IDENTITY } from '@/lib/config'
 
 const AUTHORIZATION = ['seeker-authorization']
 const AVAILABILITY = ['seeker-availability']
 
 let configured: Promise<void> | undefined
 const seeker = async () => {
-  configured ??= SeekerConnect.configure({ identity: { name: 'Parity', uri: IDENTITY_URI } })
+  configured ??= SeekerConnect.configure({ identity: IDENTITY })
   await configured
   return SeekerConnect
 }

@@ -4,6 +4,8 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },
+  // The icon wallets show, and the privacy and terms pages. Files here answer before the Worker runs.
+  "assets": { "directory": "./public" },
   // Jupiter's free key allows about 60 calls a minute for everyone together, so cap each visitor.
   "ratelimits": [{ "name": "QUOTE_LIMITER", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } }]
 }

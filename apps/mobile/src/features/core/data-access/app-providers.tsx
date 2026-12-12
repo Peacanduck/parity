@@ -6,9 +6,9 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler'
 
 import { ShellUiThemeStatusBar } from '@/features/shell/ui/shell-ui-theme-status-bar'
 import { ApiRequestError } from '@/lib/api'
-import { IDENTITY_URI } from '@/lib/config'
+import { IDENTITY } from '@/lib/config'
 
-const identity: AppIdentity = { name: 'Parity', uri: IDENTITY_URI }
+const identity: AppIdentity = IDENTITY
 // Stocks and their issuers' tokens only exist on mainnet. Swaps go through the Parity API, not this RPC.
 const mainnet = createSolanaMainnet({ url: 'https://api.mainnet-beta.solana.com' })
 
