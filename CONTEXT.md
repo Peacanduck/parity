@@ -65,7 +65,7 @@ It is for people outside the US who already use a Solana wallet and want stock e
 | 3. Signed release APK, tested without a dev server | Done |
 | 4. Phone and Seeker: connect, practice, one real swap | Done on the Seeker. The other Android phone is not tested. |
 | 5. Seeker Connect, then price alerts | Done. Also added: amount slider, exact amounts, fees shown. |
-| 6. Icon, README, screenshots, privacy and terms, GitHub release, video plan | Next |
+| 6. Icon, README, screenshots, privacy and terms, GitHub release, video plan | Icon, legal pages, README and APK done. GitHub release and video next. |
 | 7. Web app, read-only first | Only once the APK is ready to submit |
 
 ## Status
@@ -86,7 +86,8 @@ It is for people outside the US who already use a Solana wallet and want stock e
 - The app-link file. The Fake Wallet shows "Verification successful" for the release build.
 
 **Signed release APK, tested on an emulator without a dev server**
-- 84 MB, arm64-v8a and x86_64, calls the live API, passes the secrets check
+- 84 MB, arm64-v8a and x86_64, calls the live API, passes the secrets check. Rebuilt on 12 December with the new icons and the privacy and terms links: `dist/parity-v1.0.0.apk`.
+- 12 December: launcher icon, Fake Wallet connect showing Parity's icon and "Verification successful", practice buy, the Privacy link, and a price alert notification with the new icon that opens a pre-filled trade. Installed on the Seeker too, where Alerts allows 10 for a Genesis Token holder.
 - Compare, connect, practice buy, portfolio, declining in the wallet, and going offline and back all work
 
 **Proven on a real Seeker**
