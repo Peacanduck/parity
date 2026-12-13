@@ -30,3 +30,6 @@ apps/mobile/ios/
 .idea/
 *.log
 .cxx/
+
+#video assets
+video/
