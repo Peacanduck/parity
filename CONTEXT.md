@@ -32,10 +32,10 @@ It is for people outside the US who already use a Solana wallet and want stock e
 
 ### Required to submit
 
-- [ ] Public GitHub repo
-- [ ] Installable APK linked from the README
+- [x] Public GitHub repo: https://github.com/Peacanduck/parity
+- [x] Installable APK linked from the README (GitHub release v1.0.0)
 - [ ] Demo video, 3 minutes at most, showing the wallet flow
-- [ ] README with setup steps, "How Coingecko API is used", "How Solana Mobile is used", and 2 to 4 screenshots or GIFs
+- [x] README with setup steps, "How Coingecko API is used", "How Solana Mobile is used", and 2 to 4 screenshots or GIFs
 - [x] `.env.example` without real keys
 - [x] CoinGecko credited wherever its data is shown (check again before submitting)
 
@@ -66,8 +66,8 @@ It is for people outside the US who already use a Solana wallet and want stock e
 | 3. Signed release APK, tested without a dev server | Done |
 | 4. Phone and Seeker: connect, practice, one real swap | Done on the Seeker. The other Android phone is not tested. |
 | 5. Seeker Connect, then price alerts | Done. Also added: amount slider, exact amounts, fees shown. |
-| 6. Icon, README, screenshots, privacy and terms, GitHub release, video plan | Done except pushing, the GitHub release and filming |
-| 7. Web app, read-only first | Only once the APK is ready to submit |
+| 6. Icon, README, screenshots, privacy and terms, GitHub release, video plan | Done except filming the video |
+| 7. Web app, read-only first | Next: the APK is ready to submit |
 
 ## Status
 
