@@ -57,11 +57,14 @@ Everything here works in the release APK and was checked on a Seeker unless it s
 
 ## Business model
 
-The comparison and practice mode stay free. Parity plans to earn in three ways, all shown before anyone pays:
+The comparison and practice mode stay free. Any fee is shown before anyone signs.
 
-- **A trade fee** through Jupiter's referral program. It's built and switched off; Jupiter allows 0.5% to 2.55%.
-- **Parity Pro**: more price alerts, alerts when one issuer gets cheaper per share than another, and portfolio export, paid monthly in SKR or USDC. Seeker Genesis Token holders get a discount.
-- **A paid API** for wallets, bots and AI agents, sold per call over x402 in USDC on Solana.
+| Way to earn | State |
+|---|---|
+| Free comparison, practice and real trades | Live |
+| 10 price alerts instead of 3 for Seeker Genesis Token holders | Live |
+| Parity's own fee on real trades, through Jupiter's referral program (0.5% to 2.55%) | Built, switched off |
+| Parity Pro: more alerts, alerts when one issuer gets cheaper per share than another, and portfolio export, paid monthly in SKR or USDC | Planned, not built |
 
 Details and open questions are in [docs/monetization.md](docs/monetization.md).
 
