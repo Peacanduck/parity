@@ -8,7 +8,7 @@ Parity gets a live quote from every issuer, divides by the shares each token rea
 
 Built for CoinGecko's Long Tail hackathon, Seeker Mobile Apps track.
 
-**Website:** https://parity.pydigital.xyz · **Android APK:** [latest release](https://github.com/Peacanduck/parity/releases/latest)
+**Demo video:** https://youtu.be/CMr-plHvVq8 · **Website:** https://parity.pydigital.xyz · **Android APK:** [latest release](https://github.com/Peacanduck/parity/releases/latest)
 
 | Discover | Compare issuers | Trade | Wallet connect |
 |---|---|---|---|

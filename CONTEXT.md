@@ -34,7 +34,7 @@ It is for people outside the US who already use a Solana wallet and want stock e
 
 - [x] Public GitHub repo: https://github.com/Peacanduck/parity
 - [x] Installable APK linked from the README (GitHub release v1.0.0)
-- [ ] Demo video, 3 minutes at most, showing the wallet flow. Edited on 13 December: 2:05, captions, no voice-over (`video/`, ignored by git). Upload text, thumbnail and captions file are in `video/youtube.md`. Add the YouTube link to the README once it's up.
+- [x] Demo video, 3 minutes at most, showing the wallet flow: https://youtu.be/CMr-plHvVq8 (unlisted, 2:05, captions, no voice-over)
 - [x] README with setup steps, "How Coingecko API is used", "How Solana Mobile is used", and 2 to 4 screenshots or GIFs
 - [x] `.env.example` without real keys
 - [x] CoinGecko credited wherever its data is shown (check again before submitting)
