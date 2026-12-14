@@ -34,7 +34,7 @@ It is for people outside the US who already use a Solana wallet and want stock e
 
 - [x] Public GitHub repo: https://github.com/Peacanduck/parity
 - [x] Installable APK linked from the README (GitHub release v1.0.0)
-- [ ] Demo video, 3 minutes at most, showing the wallet flow
+- [ ] Demo video, 3 minutes at most, showing the wallet flow. Edited on 13 December: 2:05, captions, no voice-over (`video/`, ignored by git). Upload text, thumbnail and captions file are in `video/youtube.md`. Add the YouTube link to the README once it's up.
 - [x] README with setup steps, "How Coingecko API is used", "How Solana Mobile is used", and 2 to 4 screenshots or GIFs
 - [x] `.env.example` without real keys
 - [x] CoinGecko credited wherever its data is shown (check again before submitting)
@@ -120,6 +120,9 @@ It is for people outside the US who already use a Solana wallet and want stock e
 - The API sends `referralAccount` and `referralFee` on every Jupiter quote and order when `JUPITER_REFERRAL_ACCOUNT` and `PARITY_FEE_BPS` (50 to 255) are set, and reports `parityFeeBps`. The trade screen then shows a "Parity fee" line, and the result screen mentions it. Jupiter keeps 20% of it.
 - Deployed on 12 December with the fee off: the live API reports `parityFeeBps: 0`, and the terms say a fee may be added.
 - To switch it on: create the referral account at referral.jup.ag (the user signs), create its token accounts for USDC, SOL and the stock tokens (a missing one means that trade carries no fee), set both values with `wrangler secret put`, and deploy. Then check one live quote: Jupiter's docs don't say whether its `feeBps` already includes the referral fee. If it does, the trade screen counts it twice.
+
+**Landing page**
+- Live at https://parity.pydigital.xyz, built in the pydigital.xyz site (D:\code\legal-hub, hosted on Vercel). Its copy was checked on 14 December: it claims nothing that isn't built.
 
 **Not started**
 - Video

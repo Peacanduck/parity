@@ -1,12 +1,14 @@
 # Parity
 
-**Compare tokenized stocks by their real price per share, then buy the best one with one wallet approval.**
+**Compare tokenized stocks by their real price per share, then buy the cheapest with one wallet approval.**
 
 The same stock is sold on Solana by several issuers, such as xStocks, Ondo and Backpack. Their listed prices can't be compared, because one token isn't always one share: splits and reinvested dividends change how many shares a token holds. After SanDisk's 8-for-1 split, one issuer's token listed at $694, another's at $1,299 and a third at $87, yet all three cost about $86.70 per share.
 
 Parity gets a live quote from every issuer, divides by the shares each token really holds on-chain, and ranks them. Of the 786 tokenized stocks, ETFs and metals we found on Solana, 251 have two or more issuers.
 
 Built for CoinGecko's Long Tail hackathon, Seeker Mobile Apps track.
+
+**Website:** https://parity.pydigital.xyz · **Android APK:** [latest release](https://github.com/Peacanduck/parity/releases/latest)
 
 | Discover | Compare issuers | Trade | Wallet connect |
 |---|---|---|---|
