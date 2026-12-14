@@ -37,7 +37,7 @@ It is for people outside the US who already use a Solana wallet and want stock e
 - [x] Demo video, 3 minutes at most, showing the wallet flow: https://youtu.be/CMr-plHvVq8 (unlisted, 2:05, captions, no voice-over)
 - [x] README with setup steps, "How Coingecko API is used", "How Solana Mobile is used", and 2 to 4 screenshots or GIFs
 - [x] `.env.example` without real keys
-- [x] CoinGecko credited wherever its data is shown (check again before submitting)
+- [x] CoinGecko credited wherever its data is shown. Final check on 14 December: the release APK downloaded from GitHub matches the tested build and its signing key, passes the secrets check, and on a fresh install the judge path works and every CoinGecko or GeckoTerminal screen shows its credit. README links and the live API all answer. Only gap: the trade result screen shows the quoted price without "Live quotes from Jupiter".
 
 ## Decisions
 
