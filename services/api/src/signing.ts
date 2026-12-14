@@ -55,11 +55,16 @@ export function decodeAddress(value: unknown): Uint8Array | null {
 
 /**
  * Verifies a wallet's message signature. Mobile Wallet Adapter may return the message followed by
- * the 64-byte signature, while other wallets return the signature alone; the last 64 bytes cover both.
+ * the 64-byte signature, while other wallets return the signature alone. Anything else is refused.
  */
 export async function verifyWalletSignature(address: string, message: string, signed: Uint8Array): Promise<boolean> {
   const publicKey = decodeAddress(address)
-  if (!publicKey || signed.length < 64) return false
+  const text = encoder.encode(message)
+  if (!publicKey) return false
+  if (signed.length !== 64) {
+    const prefix = signed.subarray(0, signed.length - 64)
+    if (prefix.length !== text.length || prefix.some((byte, i) => byte !== text[i])) return false
+  }
   const key = await crypto.subtle.importKey('raw', publicKey, { name: 'Ed25519' }, false, ['verify'])
-  return crypto.subtle.verify({ name: 'Ed25519' }, key, signed.slice(-64), encoder.encode(message))
+  return crypto.subtle.verify({ name: 'Ed25519' }, key, signed.slice(-64), text)
 }

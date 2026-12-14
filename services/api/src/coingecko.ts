@@ -1,18 +1,27 @@
 import type { AssetSummary, PoolStats } from '@parity/core'
 import { cached } from './cache'
 import { ApiError, type Env } from './env'
+import { allowed } from './limits'
 import { findAsset, issuerCount } from './registry'
 
 const BASE = 'https://pro-api.coingecko.com/api/v3/'
 
+const unavailable = () =>
+  new ApiError(502, 'market_data_unavailable', 'Market data is unavailable right now. Try again in a moment.')
+
 async function get<T>(env: Env, path: string): Promise<T> {
+  // One busy visitor must not use up the key's minute for everyone.
+  if (!(await allowed(env.COINGECKO_BUDGET, 'coingecko'))) {
+    console.error('coingecko budget spent')
+    throw unavailable()
+  }
   const response = await fetch(BASE + path, {
     headers: { 'x-cg-pro-api-key': env.COIN_GECKO_API.trim() },
     signal: AbortSignal.timeout(10_000),
   })
   if (!response.ok) {
     console.error('coingecko', response.status, path)
-    throw new ApiError(502, 'market_data_unavailable', 'Market data is unavailable right now. Try again in a moment.')
+    throw unavailable()
   }
   return response.json<T>()
 }
@@ -58,22 +67,15 @@ export function listAssets(env: Env): Promise<AssetSummary[]> {
       if (batch.length < 250) break
     }
     return out
-  })
+  }, { shared: true })
 }
 
-export interface AssetMarket {
-  image: string | null
-  data: (MarketData & { high_24h: number | null; low_24h: number | null; last_updated: string | null }) | null
-}
-
-export function assetMarket(env: Env, id: string): Promise<AssetMarket> {
-  return cached(`market:${id}`, 30_000, async () => {
-    const r = await get<{ image?: { large?: string }; tokenized_market_data?: AssetMarket['data'] }>(
-      env,
-      `rwas/${encodeURIComponent(id)}?tokenized_market_data=true`,
-    )
-    return { image: r.image?.large ?? null, data: r.tokenized_market_data ?? null }
-  })
+/**
+ * One asset's market data, taken from the list every screen already loads. Asking CoinGecko per asset would let
+ * anyone spend a call for each of hundreds of ids.
+ */
+export async function assetSummary(env: Env, id: string): Promise<AssetSummary | null> {
+  return (await listAssets(env)).find((a) => a.id === id) ?? null
 }
 
 const MAX_POINTS = 150
@@ -88,7 +90,7 @@ export function assetChart(env: Env, id: string, days: number): Promise<[number,
     if (points.length <= MAX_POINTS) return points
     const step = (points.length - 1) / (MAX_POINTS - 1)
     return Array.from({ length: MAX_POINTS }, (_, i) => points[Math.round(i * step)]!)
-  })
+  }, { shared: true })
 }
 
 export interface OnchainStats extends PoolStats {
@@ -122,5 +124,5 @@ export function solPrice(env: Env): Promise<number> {
   return cached('sol', 30_000, async () => {
     const r = await get<{ solana: { usd: number } }>(env, 'simple/price?ids=solana&vs_currencies=usd')
     return r.solana.usd
-  })
+  }, { shared: true })
 }

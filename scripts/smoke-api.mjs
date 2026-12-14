@@ -6,7 +6,8 @@ const get = async (path, init) => {
   const response = await fetch(base + path, init)
   return { status: response.status, ms: Date.now() - started, body: await response.json() }
 }
-const post = (path, body) => get(path, { method: 'POST', body: JSON.stringify(body) })
+const post = (path, body) =>
+  get(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
 const WALLET = 'S7vYFFWH6BjJyEsdrPQpqpYTqLTrPRK6KW3VwsJuRaS' // a public issuer wallet, read-only
 
 const links = await get('/.well-known/assetlinks.json')

@@ -71,21 +71,49 @@ interface ParsedTokenAccount {
   account: { data: { parsed: { info: { mint: string; tokenAmount: { amount: string; decimals: number } } } } }
 }
 
-export async function tokenBalances(env: Env, owner: string): Promise<Map<string, { raw: bigint; decimals: number }>> {
+/** Beyond this many token accounts, a wallet costs too much to read on every visit. */
+export const MAX_TOKEN_ACCOUNTS = 5000
+
+interface SlicedTokenAccount {
+  account: { data: [string, string] }
+}
+
+const hex = (bytes: Uint8Array) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+
+/** Hex of a mint's 32 bytes, for matching token accounts without encoding every mint they name. */
+export const mintKey = (mint: Uint8Array) => hex(mint)
+
+/**
+ * Raw balances of the wanted mints, keyed by mint address. Only the first 72 bytes of each account are fetched
+ * (mint, owner, amount), so a wallet full of other tokens stays cheap. `wanted` maps `mintKey` to the address.
+ */
+export async function tokenBalances(env: Env, owner: string, wanted: Map<string, string>): Promise<Map<string, bigint>> {
   const results = await Promise.all(
     [TOKEN_PROGRAM, TOKEN_2022_PROGRAM].map((programId) =>
-      rpc<{ value: ParsedTokenAccount[] }>(env, 'getTokenAccountsByOwner', [
+      rpc<{ value: SlicedTokenAccount[] }>(env, 'getTokenAccountsByOwner', [
         owner,
         { programId },
-        { encoding: 'jsonParsed', commitment: 'confirmed' },
+        { encoding: 'base64', dataSlice: { offset: 0, length: 72 }, commitment: 'confirmed' },
       ]),
     ),
   )
-  const balances = new Map<string, { raw: bigint; decimals: number }>()
-  for (const { account } of results.flatMap((r) => r.value)) {
-    const { mint, tokenAmount } = account.data.parsed.info
-    const raw = BigInt(tokenAmount.amount) + (balances.get(mint)?.raw ?? 0n)
-    if (raw > 0n) balances.set(mint, { raw, decimals: tokenAmount.decimals })
+  const accounts = results.flatMap((r) => r.value)
+  if (accounts.length > MAX_TOKEN_ACCOUNTS) {
+    throw new ApiError(
+      409,
+      'too_many_accounts',
+      `This wallet holds more than ${MAX_TOKEN_ACCOUNTS.toLocaleString('en-US')} token accounts, too many to show. Use a wallet with fewer tokens.`,
+    )
+  }
+  const balances = new Map<string, bigint>()
+  for (const { account } of accounts) {
+    const data = Uint8Array.from(atob(account.data[0]), (c) => c.charCodeAt(0))
+    if (data.length < 72) continue
+    const mint = wanted.get(hex(data.subarray(0, 32)))
+    if (!mint) continue
+    const amount = new DataView(data.buffer, data.byteOffset + 64, 8).getBigUint64(0, true)
+    const raw = amount + (balances.get(mint) ?? 0n)
+    if (raw > 0n) balances.set(mint, raw)
   }
   return balances
 }

@@ -2,19 +2,30 @@ import { isPreIpoIssuer, rawToTokens, unitsPerToken, type MintInfo, type Portfol
 import { listAssets, onchainStats, solPrice } from './coingecko'
 import type { Env } from './env'
 import { PAY_TOKENS } from './jupiter'
-import { findToken } from './registry'
-import { mintInfos, solBalance, tokenBalances } from './solana'
+import { allMints, findToken } from './registry'
+import { decodeAddress } from './signing'
+import { mintInfos, mintKey, solBalance, tokenBalances } from './solana'
+
+let wanted: Map<string, string> | null = null
+
+/** Every mint the portfolio shows: listed tokens and the cash tokens. Built once per isolate. */
+function wantedMints(): Map<string, string> {
+  wanted ??= new Map(
+    [...allMints(), PAY_TOKENS.USDC.mint, PAY_TOKENS.SKR.mint].map((mint) => [mintKey(decodeAddress(mint)!), mint]),
+  )
+  return wanted
+}
 
 export async function portfolio(env: Env, owner: string): Promise<Portfolio> {
   const [balances, sol, solUsd, assets] = await Promise.all([
-    tokenBalances(env, owner),
+    tokenBalances(env, owner, wantedMints()),
     solBalance(env, owner),
     solPrice(env),
     listAssets(env),
   ])
-  const held = [...balances].flatMap(([mint, balance]) => {
+  const held = [...balances].flatMap(([mint, raw]) => {
     const match = findToken(mint)
-    return match ? [{ ...match, ...balance }] : []
+    return match ? [{ ...match, raw }] : []
   })
   const mints = held.map((h) => h.token.mint)
   // Everything else is valued from its per-share price, so only these need a pool price.
@@ -25,9 +36,10 @@ export async function portfolio(env: Env, owner: string): Promise<Portfolio> {
   ])
 
   const positions = new Map<string, Position>()
-  for (const { asset, token, raw, decimals } of held) {
+  for (const { asset, token, raw } of held) {
     const info = infos.get(token.mint)
     if (!info) continue
+    const { decimals } = info
     const summary = assets.find((a) => a.id === asset.id)
     const price = summary?.price ?? null
     const perToken = unitsPerToken(token.issuerId, info, Date.now() / 1000)
@@ -64,12 +76,9 @@ export async function portfolio(env: Env, owner: string): Promise<Portfolio> {
     positions.set(asset.id, position)
   }
 
-  const cashAmount = (mint: string) => {
-    const balance = balances.get(mint)
-    return balance ? rawToTokens(balance.raw, balance.decimals) : 0
-  }
-  const usdc = cashAmount(PAY_TOKENS.USDC.mint)
-  const skr = cashAmount(PAY_TOKENS.SKR.mint)
+  const cashAmount = (token: { mint: string; decimals: number }) => rawToTokens(balances.get(token.mint) ?? 0n, token.decimals)
+  const usdc = cashAmount(PAY_TOKENS.USDC)
+  const skr = cashAmount(PAY_TOKENS.SKR)
   const skrUsd = prices.get(PAY_TOKENS.SKR.mint)?.priceUsd ?? null
   const list = [...positions.values()].sort((a, b) => (b.valueUsd ?? 0) - (a.valueUsd ?? 0))
   return {
