@@ -1,6 +1,6 @@
 # Context
 
-What Parity is, why it works the way it does, and what is left. Last updated 12 December 2026.
+What Parity is, why it works the way it does, and what is left. Last updated 15 December 2026.
 
 ## The problem
 
@@ -120,6 +120,13 @@ It is for people outside the US who already use a Solana wallet and want stock e
 - The API sends `referralAccount` and `referralFee` on every Jupiter quote and order when `JUPITER_REFERRAL_ACCOUNT` and `PARITY_FEE_BPS` (50 to 255) are set, and reports `parityFeeBps`. The trade screen then shows a "Parity fee" line, and the result screen mentions it. Jupiter keeps 20% of it.
 - Deployed on 12 December with the fee off: the live API reports `parityFeeBps: 0`, and the terms say a fee may be added.
 - To switch it on: create the referral account at referral.jup.ag (the user signs), create its token accounts for USDC, SOL and the stock tokens (a missing one means that trade carries no fee), set both values with `wrangler secret put`, and deploy. Then check one live quote: Jupiter's docs don't say whether its `feeBps` already includes the referral fee. If it does, the trade screen counts it twice.
+
+**Security review, 14 December**
+- A red-team review of commit `e1bc54a` (private, in `dist/security-review.md`) found no way to move a user's funds, forge a token or read a key. It found that one anonymous script could use up the shared CoinGecko, Jupiter and RPC keys, that an order token could relay any payload forever, and that a `parity://trade` link could show a fake price alert.
+- The API fixes are live since 15 December, on branch `security-fixes` (not yet merged into `main`). They add per-visitor limits, per-location budgets for Jupiter and CoinGecko, and order tokens bound to one transaction for 5 minutes. They also tighten the input checks and add security headers. See [REFERENCE.md](REFERENCE.md#limits).
+- The live smoke test passes. The order-token binding still needs one small real buy on the Seeker to prove it end to end.
+- Left to the user: in the Cloudflare dashboard, turn on Always Use HTTPS and HSTS and set the minimum TLS version to 1.2. These are zone settings, so check the other pydigital.xyz sites first.
+- Not done yet: the app fixes, so that trade links can't show a fake alert or fill in an amount and the practice text is built on the phone. They need release v1.0.1.
 
 **Landing page**
 - Live at https://parity.pydigital.xyz, built in the pydigital.xyz site (D:\code\legal-hub, hosted on Vercel). Its copy was checked on 14 December: it claims nothing that isn't built.
