@@ -1,6 +1,7 @@
 {
   "expo": {
     "android": {
+      "versionCode": 2,
       "adaptiveIcon": {
         "backgroundColor": "#0c131f",
         "backgroundImage": "./assets/images/android-icon-background.png",
@@ -68,6 +69,6 @@
       "favicon": "./assets/images/favicon.png",
       "output": "static"
     },
-    "version": "1.0.0"
+    "version": "1.0.1"
   }
 }

@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { formatPct, formatUnits, formatUsd, MAX_TRADE_USD, type Side } from '@parity/core'
+import { alertSide, formatPct, formatUnits, formatUsd, MAX_TRADE_USD, type PriceAlert, type Side } from '@parity/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import { Button } from 'heroui-native/button'
@@ -9,10 +9,12 @@ import { ActivityIndicator, Linking, Pressable, ScrollView, View } from 'react-n
 import { useMMKVBoolean, useMMKVString } from 'react-native-mmkv'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { readAlerts } from '@/features/alerts/alert-store'
 import { unitName, useComparison } from '@/features/market/issuer-comparison'
 import { AmountField, useTradeAmount } from '@/features/trade/amount-field'
 import { practiceTrade, realTrade, type TradeResult } from '@/features/trade/execute-trade'
 import { usePracticePositions } from '@/features/trade/practice-store'
+import { readTradeDraft } from '@/features/trade/trade-draft'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { useWallet } from '@/features/wallet/data-access/use-wallet'
 import { isNoWallet, isWalletCancel } from '@/features/wallet/util/wallet-errors'
@@ -26,32 +28,46 @@ const PRACTICE_SLIDER_USD = 1_000
 /** Kept back when paying with SOL, because the wallet also pays network fees in SOL. */
 const SOL_FOR_FEES = 0.005
 
+/**
+ * Anyone can open a trade link, so nothing in it is shown as Parity's own words or used as an amount. Amounts come
+ * from the app: the comparison's `draft`, or a price alert saved on this phone.
+ */
 type Params = {
   id: string
   /** Left out by price alerts: the trade then uses the issuer with the best price when it opens. */
   mint?: string
   side?: Side
-  usd?: string
-  alertPrice?: string
-  alertTarget?: string
+  /** Set by the comparison screen. Matches an amount held in memory, never read as a number. */
+  draft?: string
+  /** A price alert's id. Its target and amount are read from this phone. */
+  alert?: string
 }
 
 /** A link opened while a trade is already on screen reuses that screen, so a new trade must start from scratch. */
 export default function TradeScreen() {
   const params = useLocalSearchParams<Params>()
-  return (
-    <TradeForm key={[params.id, params.mint, params.side, params.usd, params.alertPrice].join(':')} params={params} />
-  )
+  return <TradeForm key={[params.id, params.mint, params.side, params.draft, params.alert].join(':')} params={params} />
+}
+
+/** An alert on this phone that went off for this asset. Anything else in a link is ignored. */
+function firedAlert(params: Params): PriceAlert | null {
+  if (!params.alert) return null
+  return readAlerts().find((a) => a.id === params.alert && a.assetId === params.id && a.firedAt !== null) ?? null
 }
 
 function TradeForm({ params }: { params: Params }) {
-  const side: Side = params.side === 'sell' ? 'sell' : 'buy'
+  const [priceAlert] = useState(() => firedAlert(params))
+  const side: Side = priceAlert ? alertSide(priceAlert) : params.side === 'sell' ? 'sell' : 'buy'
   const insets = useSafeAreaInsets()
   const queryClient = useQueryClient()
   const wallet = useWallet()
   const address = wallet.account?.address
 
-  const amount = useTradeAmount({ initialUsd: params.usd, side })
+  const [initialUsd] = useState(() => {
+    const usd = priceAlert ? priceAlert.usd : readTradeDraft(params.draft, params.id, params.mint, side)
+    return usd === null ? undefined : String(usd)
+  })
+  const amount = useTradeAmount({ initialUsd, side })
   const { size } = amount
   const [payWith, setPayWith] = useState<PayToken>('USDC')
   // Practice until the user chooses otherwise, so nobody spends money by accident.
@@ -144,6 +160,8 @@ function TradeForm({ params }: { params: Params }) {
   const parityFeeBps = comparison?.parityFeeBps ?? 0
   const tradeUsd = side === 'buy' && 'usd' in size ? size.usd : (row?.units ?? 0) * (row?.truePrice ?? 0)
   const actionError = trade.error ?? connect.error
+  // A trade opened by an outside link starts with no amount.
+  const noAmount = amount.text === '' && !amount.sellAll
 
   return (
     <View className="flex-1 bg-background">
@@ -170,14 +188,15 @@ function TradeForm({ params }: { params: Params }) {
           }}
         />
 
-        {params.alertTarget && asset ? (
+        {priceAlert && asset ? (
           <Notice>
-            Price alert: {asset.name} is at {formatUsd(Number(params.alertPrice))},{' '}
-            {Number(params.alertPrice) <= Number(params.alertTarget) ? 'at or below' : 'at or above'} your{' '}
-            {formatUsd(Number(params.alertTarget))}.{' '}
-            {side === 'buy'
-              ? 'This trade uses the issuer with the best price right now.'
-              : 'This sale uses the issuer whose tokens you hold.'}
+            Price alert: {asset.name} reached your {formatUsd(priceAlert.target)} target.
+            {asset.price === null ? '' : ` It's ${formatUsd(asset.price)} now.`}
+            {params.mint
+              ? ''
+              : side === 'buy'
+                ? ' This trade uses the issuer with the best price right now.'
+                : ' This sale uses the issuer whose tokens you hold.'}
           </Notice>
         ) : null}
         {!params.mint && comparison && !comparison.bestMint ? (
@@ -192,7 +211,7 @@ function TradeForm({ params }: { params: Params }) {
         ) : null}
         {!comparison && !quoteError ? <ActivityIndicator /> : null}
 
-        {row && asset ? (
+        {row && asset && !noAmount ? (
           <Card className={cn('gap-3 p-4', !quoteReady && 'opacity-50')}>
             <Line
               label={side === 'buy' ? 'You get about' : 'You sell'}
@@ -349,11 +368,13 @@ function TradeForm({ params }: { params: Params }) {
           >
             {trade.isPending
               ? 'Approve in your wallet'
-              : mode === 'practice'
-                ? `Practice ${verb.toLowerCase()} ${sizeLabel}`
-                : 'usd' in size
-                  ? `${verb} ${sizeLabel} of ${symbol}`
-                  : `${verb} ${sizeLabel}`}
+              : noAmount
+                ? 'Enter an amount'
+                : mode === 'practice'
+                  ? `Practice ${verb.toLowerCase()} ${sizeLabel}`
+                  : 'usd' in size
+                    ? `${verb} ${sizeLabel} of ${symbol}`
+                    : `${verb} ${sizeLabel}`}
           </Button>
         )}
       </View>

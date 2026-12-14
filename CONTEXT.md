@@ -126,7 +126,9 @@ It is for people outside the US who already use a Solana wallet and want stock e
 - The API fixes are live since 15 December, on branch `security-fixes` (not yet merged into `main`). They add per-visitor limits, per-location budgets for Jupiter and CoinGecko, and order tokens bound to one transaction for 5 minutes. They also tighten the input checks and add security headers. See [REFERENCE.md](REFERENCE.md#limits).
 - The live smoke test passes. The order-token binding still needs one small real buy on the Seeker to prove it end to end.
 - Left to the user: in the Cloudflare dashboard, turn on Always Use HTTPS and HSTS and set the minimum TLS version to 1.2. These are zone settings, so check the other pydigital.xyz sites first.
-- Not done yet: the app fixes, so that trade links can't show a fake alert or fill in an amount and the practice text is built on the phone. They need release v1.0.1.
+- App fixes, in v1.0.1 (`dist/parity-v1.0.1.apk`, version code 2, same signing key, passes the secrets check). Not yet released on GitHub.
+  - Trade links: a price alert's link names only the alert, and the trade screen reads the target and amount from the alert saved on the phone. Other links open with no amount, and the comparison passes its amount in memory. Tested on the emulator with the review's fake-alert link, a made-up alert id, the comparison at $500, and a real alert notification.
+  - Practice receipts: the phone builds the text it signs, and refuses a receipt from the server that doesn't match. A practice buy against the live API worked.
 
 **Landing page**
 - Live at https://parity.pydigital.xyz, built in the pydigital.xyz site (D:\code\legal-hub, hosted on Vercel). Its copy was checked on 14 December: it claims nothing that isn't built.

@@ -28,13 +28,15 @@ const floorTo = (value: number, digits: number) => Math.floor(value * 10 ** digi
 /**
  * Holds what the person is choosing, and the last settled size that prices are fetched for.
  * `max` is what they can spend in dollars when buying, or the shares they hold when selling.
+ * Without `initialUsd` the field starts empty and stays pending, so nothing can be traded until an amount is entered.
+ * Prices are still fetched for $100 meanwhile, to pick an issuer.
  */
 export function useTradeAmount({ initialUsd, side }: { initialUsd: string | undefined; side: Side }) {
   const start = tradeSize({ price: null, side, unit: 'usd', value: Number(initialUsd ?? 100) }) ?? { usd: 100 }
   const [unit, setUnit] = useState<AmountUnit>('usd')
-  const [text, setText] = useState(initialUsd ?? '100')
+  const [text, setText] = useState(initialUsd ?? '')
   const [sellAll, setSellAll] = useState(false)
-  const [pending, setPending] = useState(false)
+  const [pending, setPending] = useState(initialUsd === undefined)
   const [size, setSize] = useState<TradeSize>(start)
   return { pending, sellAll, setPending, setSellAll, setSize, setText, setUnit, size, text, unit }
 }

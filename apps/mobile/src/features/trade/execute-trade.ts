@@ -1,4 +1,4 @@
-import type { PracticeQuote, Side, TradeSize } from '@parity/core'
+import { practiceReceiptText, type PracticeQuote, type Side, type TradeSize } from '@parity/core'
 import { getBase64Decoder, getBase64Encoder } from '@solana/kit'
 
 import { addPracticeFill } from '@/features/trade/practice-store'
@@ -30,7 +30,18 @@ export async function practiceTrade(input: {
   size: TradeSize
 }): Promise<TradeResult> {
   const offer = await api.practiceQuote({ mint: input.mint, side: input.side, wallet: input.address, ...input.size })
-  const signed = await input.signMessage(new TextEncoder().encode(offer.message))
+  // The wallet signs text built here, never text from the server, and only for the trade that was asked for.
+  const text = practiceReceiptText(offer.quote)
+  const { quote } = offer
+  if (
+    text !== offer.message ||
+    quote.wallet !== input.address ||
+    quote.mint !== input.mint ||
+    quote.side !== input.side
+  ) {
+    throw new Error("The practice receipt didn't match this trade, so nothing was signed. Try again.")
+  }
+  const signed = await input.signMessage(new TextEncoder().encode(text))
   const fill = await api.practiceConfirm({
     quote: offer.quote,
     signature: getBase64Decoder().decode(signed),
