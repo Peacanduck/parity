@@ -4,13 +4,14 @@ import app from './index'
 import type { Env } from './env'
 import { findAsset } from './registry'
 import { decodeAddress, seal, toBase64, verifySeal } from './signing'
+import { base58, buildTransaction } from './test-transaction'
 
 const env: Env = { COIN_GECKO_API: 'test', SOLANA_RPC_URL: 'http://rpc', QUOTE_SIGNING_SECRET: 'x'.repeat(32) }
 const WALLET = 'S7vYFFWH6BjJyEsdrPQpqpYTqLTrPRK6KW3VwsJuRaS'
 const nvidiaX = findAsset('nvidia')!.tokens.find((t) => t.issuerId === 'xstocks-ecosystem')!.mint
 
-/** A signed-shape transaction: one signature slot, then a short message. */
-const TX = toBase64(new Uint8Array([1, ...new Array<number>(64).fill(0), 0x80, 1, 2, 3]))
+/** An unsigned transaction that WALLET has to sign. */
+const TX = buildTransaction([decodeAddress(WALLET)!]).base64
 /** The tokenized market list CoinGecko returns, as far as these tests need it. */
 const MARKETS = [
   { id: 'nvidia', tokenized_market_data: { current_price: 127 } },
@@ -321,15 +322,4 @@ function tokenAccount(mint: string, amount: string): string {
   bytes.set(decodeAddress(mint)!, 0)
   new DataView(bytes.buffer).setBigUint64(64, BigInt(amount), true)
   return toBase64(bytes)
-}
-
-function base58(bytes: Uint8Array): string {
-  const alphabet = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
-  let n = bytes.reduce((sum, b) => sum * 256n + BigInt(b), 0n)
-  let out = ''
-  while (n > 0n) {
-    out = alphabet[Number(n % 58n)] + out
-    n /= 58n
-  }
-  return '1'.repeat(bytes.findIndex((b) => b !== 0)) + out
 }

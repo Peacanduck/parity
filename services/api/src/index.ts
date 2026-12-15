@@ -24,9 +24,9 @@ import { execute, order, parityFee, PAY_TOKENS, quote, takerFeeLamports, type Pa
 import { allowed, slowDown, visitorKey, type Spend } from './limits'
 import { portfolio } from './portfolio'
 import { findAsset, findToken, issuerCount } from './registry'
-import { decodeAddress, fromBase64, seal, verifySeal, verifyWalletSignature } from './signing'
+import { decodeAddress, fromBase64, seal, toBase64, verifySeal, verifyWalletSignature } from './signing'
 import { mintInfos, solLamports, tokenBalance } from './solana'
-import { messageHash } from './transaction'
+import { decodeTransaction, isSignedBy, messageHash, needsSignature } from './transaction'
 
 type App = { Bindings: Env }
 const app = new Hono<App>()
@@ -306,18 +306,19 @@ app.post('/v1/order', async (c) => {
       `This trade needs about ${formatUnits(rawToTokens(fees, 9))} SOL for network fees. Add a little SOL and try again.`,
     )
   }
-  const hash = result.transaction ? await messageHash(result.transaction) : null
-  if (!result.transaction || !hash) {
+  // Checked the same way /v1/execute will, so nobody signs a transaction that would then be refused.
+  const built = result.transaction ? decodeTransaction(result.transaction) : null
+  if (!result.transaction || !built || !needsSignature(built, taker)) {
     throw new ApiError(409, 'cannot_build', result.errorMessage || 'This trade could not be prepared. Try again.')
   }
 
-  // The token covers this exact transaction, its token and a deadline, so it can't relay anything else later.
-  const expiresAt = String(Date.now() + ORDER_TTL_MS)
-  const mac = await seal(c.env, 'order', [result.requestId, token.mint, expiresAt, hash].join('\n'))
+  // The token names who the order is for, what it buys and a deadline, so it can't be used by anyone else or later.
+  const claims = [String(Date.now() + ORDER_TTL_MS), token.mint, taker, await messageHash(built)]
+  const mac = await seal(c.env, 'order', [result.requestId, ...claims].join('\n'))
   return c.json({
     transaction: result.transaction,
     requestId: result.requestId,
-    orderToken: [expiresAt, token.mint, mac].join('.'),
+    orderToken: [...claims, mac].join('.'),
     assetId: asset.id,
     side,
     payWith,
@@ -337,18 +338,24 @@ app.post('/v1/execute', async (c) => {
     throw new ApiError(400, 'bad_request', 'Missing signed transaction.')
   }
   const unknownOrder = () => new ApiError(403, 'unknown_order', 'This order was not created by Parity.')
-  // Only the transaction /v1/order built, signed, can be sent. Sending the same one again is harmless: it lands once.
-  const [expiresAt, mint, mac, ...extra] = orderToken.split('.')
-  if (extra.length || !expiresAt || !/^\d{1,15}$/.test(expiresAt) || !mint || !mac) throw unknownOrder()
-  const hash = await messageHash(signedTransaction)
-  if (!hash || !(await verifySeal(c.env, 'order', [requestId, mint, expiresAt, hash].join('\n'), mac))) {
-    throw unknownOrder()
-  }
+  const [expiresAt, mint, taker, hash, mac, ...extra] = orderToken.split('.')
+  if (extra.length || !expiresAt || !mint || !taker || !hash || !mac) throw unknownOrder()
+  if (!(await verifySeal(c.env, 'order', [requestId, expiresAt, mint, taker, hash].join('\n'), mac))) throw unknownOrder()
   if (Date.now() > Number(expiresAt)) {
     throw new ApiError(409, 'order_expired', 'This order expired before it was sent. Nothing was traded. Try again.')
   }
   // The region is checked again, so an order built in one country can't be sent from another.
   requireAccess(c, requireToken(mint).token.issuerId)
+  // It must be signed by the wallet the order was built for. The message itself may differ from the one we built:
+  // the Seeker's wallet edits transactions before signing. Sending the same one again is harmless: it lands once.
+  const signed = decodeTransaction(signedTransaction)
+  if (!signed || !(await isSignedBy(signed, taker))) {
+    throw new ApiError(403, 'bad_signature', "Your wallet's signature doesn't match this order. Nothing was traded. Try again.")
+  }
+  if ((await messageHash(signed)) !== hash) {
+    // Only program keys, which are public and the same for everyone, so this shows what wallets add.
+    console.log('wallet changed the order', signed.programs.map(toBase64).join(' '))
+  }
   return c.json(await execute(c.env, signedTransaction, requestId))
 })
 

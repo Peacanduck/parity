@@ -71,7 +71,7 @@ Errors look like `{ "error": { "code", "message" } }`, and `message` is written 
 | Our limits per visitor | 120 requests a minute to `/v1`, 30 Jupiter calls a minute (cached quotes are free), 10 trades a minute to `/v1/execute`. A visitor is an IPv4 address or an IPv6 /64. |
 | Our budgets per Cloudflare location | 40 Jupiter quote calls a minute, which leaves room for real orders, and 300 CoinGecko calls a minute. Spent: quotes answer `quotes_busy`, market data `market_data_unavailable`. |
 | Rate limits in general | Cloudflare keeps counters per location and applies them loosely: in a live test the old 30-a-minute limit began after about 45. |
-| Order token lifetime | 5 minutes. It covers one transaction: `/v1/execute` refuses any other, and checks the region again. |
+| Order token lifetime | 5 minutes. `/v1/execute` only sends a transaction signed by the wallet the order was built for, and checks the region again. The transaction itself may differ, because wallets can edit it before signing. |
 | Token accounts per wallet | 5,000. Above that, the portfolio answers `too_many_accounts`. |
 | Trade size | $1 to $10,000 |
 | Practice quote lifetime | 2 minutes |

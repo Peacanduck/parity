@@ -4,8 +4,9 @@ import type { Env } from './env'
 import { takerFeeLamports, type JupiterOrder } from './jupiter'
 import { visitorKey, type Limiter } from './limits'
 import { findAsset } from './registry'
-import { seal, toBase64, verifyWalletSignature } from './signing'
-import { messageBytes } from './transaction'
+import { decodeAddress, seal, toBase64, verifyWalletSignature } from './signing'
+import { base58, buildTransaction, newWallet } from './test-transaction'
+import { decodeTransaction, needsSignature, parseTransaction } from './transaction'
 
 // Tests for the fixes to the December 2026 security review. Each describe names the finding it covers.
 
@@ -17,9 +18,7 @@ const MARKETS = [
   { id: 'nvidia', tokenized_market_data: { current_price: 127 } },
   { id: 'gold', tokenized_market_data: { current_price: 4000 } },
 ]
-const transaction = (signature: number, message: number[] = [0x80, 1, 2, 3]) =>
-  toBase64(new Uint8Array([1, ...new Array<number>(64).fill(signature), ...message]))
-const UNSIGNED = transaction(0)
+const UNSIGNED = buildTransaction([decodeAddress(WALLET)!]).base64
 
 type Options = { body?: unknown; cf?: unknown; env?: Partial<Env>; headers?: Record<string, string> }
 function call(path: string, options: Options = {}) {
@@ -49,7 +48,7 @@ function limiter(limit = Infinity): Limiter & { keys: string[] } {
  * Answers for Solana, CoinGecko and Jupiter. Jupiter quotes `outAmount` for whatever is asked, and /execute
  * succeeds. Records the Jupiter and CoinGecko URLs called.
  */
-function stubUpstream(options: { outAmount?: string; usdc?: string; accounts?: unknown[] } = {}) {
+function stubUpstream(options: { outAmount?: string; usdc?: string; accounts?: unknown[]; transaction?: string } = {}) {
   const jupiter: string[] = []
   const coingecko: string[] = []
   vi.stubGlobal(
@@ -79,7 +78,7 @@ function stubUpstream(options: { outAmount?: string; usdc?: string; accounts?: u
       return Response.json({
         inAmount: '10000000',
         outAmount: options.outAmount ?? '7833672',
-        transaction: UNSIGNED,
+        transaction: options.transaction ?? UNSIGNED,
         requestId: 'req',
         signatureFeeLamports: 5000,
         signatureFeePayer: WALLET,
@@ -161,73 +160,122 @@ describe('F11: visitor keys', () => {
   })
 })
 
-describe('F3: an order token covers one transaction, for a few minutes', () => {
-  async function placeOrder() {
-    stubUpstream()
-    const response = await buy(10)
+describe('F3: an order token covers one wallet, for a few minutes', () => {
+  const GUARD = new Uint8Array(32).fill(5)
+
+  /** Places an order for a new wallet. `signed` is what that wallet returns, as built or after editing it. */
+  async function placeOrder(options: { maker?: Uint8Array } = {}) {
+    const wallet = await newWallet()
+    const signers = options.maker ? [options.maker, wallet.key] : [wallet.key]
+    const { jupiter } = stubUpstream({ transaction: buildTransaction(signers).base64 })
+    const body = { taker: wallet.address, mint: nvidiaX, side: 'buy', usd: 10 }
+    const response = await call('/v1/order', { body })
     expect(response.status).toBe(200)
-    return (await response.json()) as { requestId: string; orderToken: string }
+    const { orderToken } = (await response.json()) as { orderToken: string }
+    const signed = async (programs?: Uint8Array[], signer = wallet) => {
+      const signature = await signer.sign(buildTransaction(signers, { programs }).message)
+      const signatures = options.maker ? [undefined, signature] : [signature]
+      return buildTransaction(signers, { programs, signatures }).base64
+    }
+    return { orderToken, signed, jupiter, wallet }
   }
   const send = (orderToken: string, signedTransaction: string, extra: Partial<Options> = {}) =>
     call('/v1/execute', { body: { signedTransaction, requestId: 'req', orderToken }, ...extra })
 
-  it('sends the transaction it was built for, once signed', async () => {
-    const { orderToken } = await placeOrder()
-    const response = await send(orderToken, transaction(7))
-    expect(response.status).toBe(200)
-    // Sending it again is allowed: the app retries after the wallet, and Solana lands it once.
-    expect((await send(orderToken, transaction(7))).status).toBe(200)
+  it('sends the order once its wallet has signed, and again if the app retries', async () => {
+    const { orderToken, signed } = await placeOrder()
+    expect((await send(orderToken, await signed())).status).toBe(200)
+    expect((await send(orderToken, await signed())).status).toBe(200)
   })
-  it('refuses any other transaction under the same token', async () => {
-    const { orderToken } = await placeOrder()
-    expect(await errorCode(await send(orderToken, transaction(7, [0x80, 9, 9, 9])))).toBe('unknown_order')
-    expect(await errorCode(await send(orderToken, 'AA=='))).toBe('unknown_order')
+  it('accepts a wallet that edits the transaction before signing, as the Seeker does', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined)
+    const { orderToken, signed, wallet } = await placeOrder()
+    expect((await send(orderToken, await signed([new Uint8Array(32).fill(3), GUARD]))).status).toBe(200)
+    expect(log).toHaveBeenCalledWith('wallet changed the order', expect.stringContaining(toBase64(GUARD)))
+    expect(String(log.mock.calls)).not.toContain(wallet.address)
+    expect(String(log.mock.calls)).not.toContain(toBase64(wallet.key))
   })
-  it('refuses a token from the old format, or with a changed deadline', async () => {
-    const { orderToken } = await placeOrder()
-    expect(await errorCode(await send(await seal(env, 'order', 'req'), transaction(7)))).toBe('unknown_order')
-    const [expiresAt, mint, mac] = orderToken.split('.')
-    const later = [Number(expiresAt) + 1e9, mint, mac].join('.')
-    expect(await errorCode(await send(later, transaction(7)))).toBe('unknown_order')
+  it('accepts a market-maker order, where the other signature is added later', async () => {
+    const { orderToken, signed } = await placeOrder({ maker: new Uint8Array(32).fill(8) })
+    expect((await send(orderToken, await signed())).status).toBe(200)
+  })
+  it('refuses junk, an unsigned order and another wallet, before calling Jupiter', async () => {
+    const { orderToken, signed, jupiter, wallet } = await placeOrder()
+    const before = jupiter.length
+    const stranger = await newWallet()
+    const strangers = buildTransaction([stranger.key])
+    const theirs = buildTransaction([stranger.key], { signatures: [await stranger.sign(strangers.message)] }).base64
+    for (const payload of ['AA==', buildTransaction([wallet.key]).base64, await signed(undefined, stranger), theirs]) {
+      expect(await errorCode(await send(orderToken, payload))).toBe('bad_signature')
+    }
+    expect(jupiter).toHaveLength(before)
+  })
+  it('refuses a token that was changed, or is from an older format', async () => {
+    const { orderToken, signed } = await placeOrder()
+    const stranger = await newWallet()
+    const transaction = await signed()
+    const [expiresAt, mint, taker, hash, mac] = orderToken.split('.')
+    for (const token of [
+      await seal(env, 'order', 'req'),
+      [expiresAt, mint, mac].join('.'),
+      [Number(expiresAt) + 1e9, mint, taker, hash, mac].join('.'),
+      [expiresAt, gold.tokens[0]!.mint, taker, hash, mac].join('.'),
+      [expiresAt, mint, stranger.address, hash, mac].join('.'),
+    ]) {
+      expect(await errorCode(await send(token, transaction))).toBe('unknown_order')
+    }
   })
   it('refuses an expired token', async () => {
-    const { orderToken } = await placeOrder()
+    const { orderToken, signed } = await placeOrder()
+    const transaction = await signed()
     vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 6 * 60_000)
-    expect(await errorCode(await send(orderToken, transaction(7)))).toBe('order_expired')
+    expect(await errorCode(await send(orderToken, transaction))).toBe('order_expired')
   })
   it('checks the region again when the trade is sent', async () => {
-    const { orderToken } = await placeOrder()
-    expect(await errorCode(await send(orderToken, transaction(7), { cf: { country: 'US' } }))).toBe('region_blocked')
+    const { orderToken, signed } = await placeOrder()
+    expect(await errorCode(await send(orderToken, await signed(), { cf: { country: 'US' } }))).toBe('region_blocked')
   })
   it('limits how often one visitor can send trades', async () => {
-    const { orderToken } = await placeOrder()
-    const trades = limiter(1)
-    expect((await send(orderToken, transaction(7), { env: { EXECUTE_LIMITER: trades } })).status).toBe(200)
-    expect(await errorCode(await send(orderToken, transaction(7), { env: { EXECUTE_LIMITER: trades } }))).toBe('slow_down')
+    const { orderToken, signed } = await placeOrder()
+    const settings = { env: { EXECUTE_LIMITER: limiter(1) } }
+    expect((await send(orderToken, await signed(), settings)).status).toBe(200)
+    expect(await errorCode(await send(orderToken, await signed(), settings))).toBe('slow_down')
   })
   it("says to check the wallet when Jupiter doesn't answer", async () => {
-    const { orderToken } = await placeOrder()
+    const { orderToken, signed } = await placeOrder()
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(Object.assign(new Error('x'), { name: 'TimeoutError' }))))
-    expect(await errorCode(await send(orderToken, transaction(7)))).toBe('execute_unknown')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Promise.reject(Object.assign(new Error('x'), { name: 'TimeoutError' }))),
+    )
+    expect(await errorCode(await send(orderToken, await signed()))).toBe('execute_unknown')
+  })
+  it("doesn't ask anyone to sign an order it couldn't check afterwards", async () => {
+    stubUpstream({ transaction: buildTransaction([new Uint8Array(32).fill(8)]).base64 })
+    expect(await errorCode(await buy(10))).toBe('cannot_build')
   })
 })
 
-describe('F3: message bytes', () => {
-  it('skips the signatures, whatever they hold', () => {
-    const unsigned = Uint8Array.from(atob(transaction(0)), (c) => c.charCodeAt(0))
-    const signed = Uint8Array.from(atob(transaction(5)), (c) => c.charCodeAt(0))
-    expect([...messageBytes(unsigned)!]).toEqual([0x80, 1, 2, 3])
-    expect([...messageBytes(signed)!]).toEqual([0x80, 1, 2, 3])
+describe('F3: reading transactions', () => {
+  // A real unsigned $10 NVIDIA order from Jupiter for WALLET, a public address. Captured on 15 December 2026.
+  const REAL =
+    'AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAQACBQZvWSJRzEd0eCWlmtFCLqQ1c/Uo2l3uKveBKzFPmUXjO252fIeLFG9b7lexPa1VBwruHLlqIDydQr/PasBlU4oGmD+Z+9a2AhbqydMNr2IqDnmGcw51FsTQcjtJueIbDwMGRm/lIRcy/+ytunLDm+e8jOW7xfcSayxDmzpAAAAABHnVW/IxwG7udMVuzmgVB/2xst6j9I5RArHNola8E48m4ch8wdrnk+RW6jeAVZ+myLqrLY+iQF8GvlLVegK7BwMDAAUCg3QBAAMACQOCBgAAAAAAAAQcAAECChQNDgQJBAUSAAYCAQgHFAoPERMODQsQDCi7ZPrMMcSvFICWmAAAAAAAD5F6AAAAAABkAAoAAAABAAAAzAEQJwABAim/lQcqT78E33F1k+c4vMwhJygVwkcagNn59VWw1IQlATcGACitARQV4H4/NQ1ptUOh3ezsiTDHZ21ugjMCi6WBD6NPXaxxWUIDBgQABgwLCAMJBw=='
+
+  it('reads a real Jupiter order', () => {
+    const transaction = decodeTransaction(REAL)!
+    expect(transaction.signers.map(base58)).toEqual([WALLET])
+    expect(needsSignature(transaction, WALLET)).toBe(true)
+    expect([...new Set(transaction.programs.map(base58))]).toEqual([
+      'ComputeBudget111111111111111111111111111111',
+      'JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4',
+    ])
   })
-  it('reads a two-byte signature count', () => {
-    const tx = new Uint8Array([0x80, 0x01, ...new Array<number>(128 * 64).fill(1), 42])
-    expect([...messageBytes(tx)!]).toEqual([42])
-  })
-  it('returns null for bytes that are not a transaction', () => {
-    expect(messageBytes(new Uint8Array([0]))).toBeNull()
-    expect(messageBytes(new Uint8Array([1, 2, 3]))).toBeNull()
-    expect(messageBytes(new Uint8Array([0xff, 0xff, 0xff, 0xff]))).toBeNull()
+  it('returns null for anything cut short or not a transaction', () => {
+    const bytes = Uint8Array.from(atob(REAL), (c) => c.charCodeAt(0))
+    for (let length = 0; length < 330; length++) expect(parseTransaction(bytes.subarray(0, length))).toBeNull()
+    for (const junk of [[0], [1, 2, 3], [0xff, 0xff, 0xff, 0xff], new Array<number>(200).fill(1)]) {
+      expect(parseTransaction(new Uint8Array(junk))).toBeNull()
+    }
   })
 })
 
@@ -326,16 +374,3 @@ describe('I3, I5, F10', () => {
     expect(response.headers.get('x-content-type-options')).toBe('nosniff')
   })
 })
-
-function base58(bytes: Uint8Array): string {
-  const alphabet = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
-  let n = bytes.reduce((sum, b) => sum * 256n + BigInt(b), 0n)
-  let out = ''
-  while (n > 0n) {
-    out = alphabet[Number(n % 58n)] + out
-    n /= 58n
-  }
-  const zeros = bytes.findIndex((b) => b !== 0)
-  return '1'.repeat(zeros < 0 ? bytes.length : zeros) + out
-}
-
