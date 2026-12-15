@@ -33,7 +33,7 @@ It is for people outside the US who already use a Solana wallet and want stock e
 ### Required to submit
 
 - [x] Public GitHub repo: https://github.com/Peacanduck/parity
-- [x] Installable APK linked from the README (GitHub release v1.0.0)
+- [x] Installable APK linked from the README (GitHub release v1.0.1; the README links to the latest release)
 - [x] Demo video, 3 minutes at most, showing the wallet flow: https://youtu.be/CMr-plHvVq8 (unlisted, 2:05, captions, no voice-over)
 - [x] README with setup steps, "How Coingecko API is used", "How Solana Mobile is used", and 2 to 4 screenshots or GIFs
 - [x] `.env.example` without real keys
@@ -66,7 +66,7 @@ It is for people outside the US who already use a Solana wallet and want stock e
 | 3. Signed release APK, tested without a dev server | Done |
 | 4. Phone and Seeker: connect, practice, one real swap | Done on the Seeker. The other Android phone is not tested. |
 | 5. Seeker Connect, then price alerts | Done. Also added: amount slider, exact amounts, fees shown. |
-| 6. Icon, README, screenshots, privacy and terms, GitHub release, video plan | Done except filming the video |
+| 6. Icon, README, screenshots, privacy and terms, GitHub release, video plan | Done |
 | 7. Web app, read-only first | Next: the APK is ready to submit |
 
 ## Status
@@ -113,7 +113,8 @@ It is for people outside the US who already use a Solana wallet and want stock e
 - Plain-words pages in `services/api/public` (`/privacy`, `/terms`), linked at the bottom of Portfolio. They need the same API deploy as the icon. Questions go to GitHub issues, which assumes the repo will be `Peacanduck/parity`.
 
 **README**
-- Judge path, setup, "How Coingecko API is used", "How Solana Mobile is used", and four screenshots from the release build on the emulator (`docs/screenshots`). Its APK link points at the latest GitHub release, which doesn't exist yet.
+- Judge path, setup, "How Coingecko API is used", "How Solana Mobile is used", and four screenshots from the release build on the emulator (`docs/screenshots`). Its APK link points at the latest GitHub release.
+- The user pushes to GitHub and publishes releases. Ask before pushing or making anything public. Release notes and APKs are in `dist/`, which git ignores.
 - Paying with SKR builds an unsigned order on mainnet (checked with an SKR holder's address on 12 December). Not yet signed.
 
 **Parity's trade fee, built but switched off**
@@ -123,11 +124,11 @@ It is for people outside the US who already use a Solana wallet and want stock e
 
 **Security review, 14 December**
 - A red-team review of commit `e1bc54a` (private, in `dist/security-review.md`) found no way to move a user's funds, forge a token or read a key. It found that one anonymous script could use up the shared CoinGecko, Jupiter and RPC keys, that an order token could relay any payload forever, and that a `parity://trade` link could show a fake price alert.
-- The API fixes are live since 15 December, on branch `security-fixes` (not yet merged into `main`). They add per-visitor limits, per-location budgets for Jupiter and CoinGecko, and order tokens that work for one wallet for 5 minutes. They also tighten the input checks and add security headers. See [REFERENCE.md](REFERENCE.md#limits).
+- The API fixes are live since 15 December, merged into `main` in pull request 1. They add per-visitor limits, per-location budgets for Jupiter and CoinGecko, and order tokens that work for one wallet for 5 minutes. They also tighten the input checks and add security headers. See [REFERENCE.md](REFERENCE.md#limits).
 - **Broke real buys, found on 15 December on the Seeker.** The first version, live since about midnight, refused any transaction that differed from the one the API built, and a real $10 buy failed with "This order was not created by Parity". Nothing was traded. The Seeker's wallet adds Lighthouse instructions (`L2TExMFKdjpN9kozasaurPirfHy9P8sbXoAN1qA3S95`), which protect the transaction, before signing. `/v1/execute` now checks the wallet's signature instead, and logs the programs called when a wallet changed the order. Fixed live the same morning, and proven with a real NVIDIA buy on the Seeker with v1.0.1.
 - What that leaves open: a wallet owner can send their own signed transaction, of any kind, under their own order token. It is limited to 10 a minute and 5 minutes a token. Jupiter accepts the wallet's added instructions. Whether it refuses an unrelated transaction is not confirmed.
-- Left to the user: in the Cloudflare dashboard, turn on Always Use HTTPS and HSTS and set the minimum TLS version to 1.2. These are zone settings, so check the other pydigital.xyz sites first.
-- App fixes, in v1.0.1 (`dist/parity-v1.0.1.apk`, version code 2, same signing key, passes the secrets check). Not yet released on GitHub.
+- Left to the user: in the Cloudflare dashboard, turn on Always Use HTTPS and set the minimum TLS version to 1.2. Only `parityapp.pydigital.xyz` is affected: `pydigital.xyz`, `www` and `parity` are on Vercel, which already does both. HSTS needs no setting, because the API and its pages send it themselves.
+- App fixes, in v1.0.1 (`dist/parity-v1.0.1.apk`, version code 2, same signing key, passes the secrets check). Released on GitHub on 15 December as the latest release.
   - Trade links: a price alert's link names only the alert, and the trade screen reads the target and amount from the alert saved on the phone. Other links open with no amount, and the comparison passes its amount in memory. Tested on the emulator with the review's fake-alert link, a made-up alert id, the comparison at $500, and a real alert notification.
   - Practice receipts: the phone builds the text it signs, and refuses a receipt from the server that doesn't match. A practice buy against the live API worked.
 
@@ -135,8 +136,6 @@ It is for people outside the US who already use a Solana wallet and want stock e
 - Live at https://parity.pydigital.xyz, built in the pydigital.xyz site (D:\code\legal-hub, hosted on Vercel). Its copy was checked on 14 December: it claims nothing that isn't built.
 
 **Not started**
-- Video
-- Public GitHub repo and a GitHub release with the APK. The user created the repo and pushes it themselves. Ready to push: history checked for secrets on 12 December (clean, commits use the GitHub noreply address). Release notes, the video shot list and the APK are in `dist/`, which git ignores. Ask before pushing or making anything public.
 - Web app: read-only pages first, then trading
 
 If time runs short, cut in this order: web trading, SKR payment, selling. Never cut the comparison, practice mode, or testing the release APK.

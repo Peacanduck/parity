@@ -20,7 +20,7 @@ Screenshots are from the signed release APK on an Android emulator.
 
 You need an Android phone or emulator. No funds and no account.
 
-1. **Install Parity**: download [`parity-v1.0.0.apk`](https://github.com/Peacanduck/parity/releases/latest) from the latest release and open it. Allow installs from your browser if Android asks.
+1. **Install Parity**: download the APK from the [latest release](https://github.com/Peacanduck/parity/releases/latest) and open it. Allow installs from your browser if Android asks.
 2. **Install a wallet**: any Solana Mobile Wallet Adapter wallet works, such as the Seeker's own wallet, Phantom or Solflare. To test without funds, install `fakewallet-v1-release.apk`, Solana Mobile's test wallet, from the [Mobile Wallet Adapter releases](https://github.com/solana-mobile/mobile-wallet-adapter/releases).
 3. **Compare**: open Parity, tap a stock such as Nvidia or SanDisk, and look at **Price per share**. Each issuer's token is priced per real share, and the lowest is marked.
 4. **Practice buy**: tap the issuer marked "Lowest price". The trade screen starts in **Practice**. Tap **Connect wallet** and approve in the wallet, then tap **Practice buy $100.00** and approve the message. Your wallet signs a receipt; no money moves.
