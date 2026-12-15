@@ -15,4 +15,5 @@ const byMint = new Map(assets.flatMap((asset) => asset.tokens.map((token) => [to
 
 export const findAsset = (id: string) => byId.get(id)
 export const findToken = (mint: string) => byMint.get(mint)
+export const allMints = () => [...byMint.keys()]
 export const issuerCount = (asset: RegistryAsset) => new Set(asset.tokens.map((token) => token.issuerId)).size

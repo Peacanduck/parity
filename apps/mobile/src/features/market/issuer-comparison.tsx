@@ -18,6 +18,7 @@ import { ActivityIndicator, Pressable, View } from 'react-native'
 
 import { ParityStrip } from '@/features/market/parity-strip'
 import { useTheme } from '@/features/shell/data-access/use-theme'
+import { setTradeDraft } from '@/features/trade/trade-draft'
 import { api } from '@/lib/api'
 import { DataSource, Notice, Pills, SectionTitle, Segmented, Skeleton, Txt } from '@/ui'
 
@@ -71,7 +72,8 @@ export function IssuerComparison({ assetId, type }: { assetId: string; type: Ass
       : null
 
   function openTrade(row: IssuerRow) {
-    router.push({ params: { id: assetId, mint: row.mint, side, usd: String(usd) }, pathname: '/trade/[id]' })
+    const draft = setTradeDraft({ id: assetId, mint: row.mint, side, usd })
+    router.push({ params: { draft, id: assetId, mint: row.mint, side }, pathname: '/trade/[id]' })
   }
 
   return (

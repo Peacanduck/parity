@@ -63,7 +63,7 @@ export async function checkAlerts(): Promise<number> {
     await Notifications.scheduleNotificationAsync({
       content: {
         body: `Now ${formatUsd(price)}. Tap to see each issuer's price and ${alert.direction === 'below' ? 'buy' : 'sell'}.`,
-        data: { route: alertRoute(alert, price) },
+        data: { route: alertRoute(alert) },
         title: `${alert.name} ${alert.direction === 'below' ? 'fell to' : 'rose to'} ${formatUsd(alert.target)}`,
       },
       trigger: Platform.OS === 'android' ? { channelId: ALERT_CHANNEL } : null,

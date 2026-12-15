@@ -1,6 +1,6 @@
 # Context
 
-What Parity is, why it works the way it does, and what is left. Last updated 12 December 2026.
+What Parity is, why it works the way it does, and what is left. Last updated 15 December 2026.
 
 ## The problem
 
@@ -37,7 +37,7 @@ It is for people outside the US who already use a Solana wallet and want stock e
 - [x] Demo video, 3 minutes at most, showing the wallet flow: https://youtu.be/CMr-plHvVq8 (unlisted, 2:05, captions, no voice-over)
 - [x] README with setup steps, "How Coingecko API is used", "How Solana Mobile is used", and 2 to 4 screenshots or GIFs
 - [x] `.env.example` without real keys
-- [x] CoinGecko credited wherever its data is shown (check again before submitting)
+- [x] CoinGecko credited wherever its data is shown. Final check on 14 December: the release APK downloaded from GitHub matches the tested build and its signing key, passes the secrets check, and on a fresh install the judge path works and every CoinGecko or GeckoTerminal screen shows its credit. README links and the live API all answer. Only gap: the trade result screen shows the quoted price without "Live quotes from Jupiter".
 
 ## Decisions
 
@@ -120,6 +120,16 @@ It is for people outside the US who already use a Solana wallet and want stock e
 - The API sends `referralAccount` and `referralFee` on every Jupiter quote and order when `JUPITER_REFERRAL_ACCOUNT` and `PARITY_FEE_BPS` (50 to 255) are set, and reports `parityFeeBps`. The trade screen then shows a "Parity fee" line, and the result screen mentions it. Jupiter keeps 20% of it.
 - Deployed on 12 December with the fee off: the live API reports `parityFeeBps: 0`, and the terms say a fee may be added.
 - To switch it on: create the referral account at referral.jup.ag (the user signs), create its token accounts for USDC, SOL and the stock tokens (a missing one means that trade carries no fee), set both values with `wrangler secret put`, and deploy. Then check one live quote: Jupiter's docs don't say whether its `feeBps` already includes the referral fee. If it does, the trade screen counts it twice.
+
+**Security review, 14 December**
+- A red-team review of commit `e1bc54a` (private, in `dist/security-review.md`) found no way to move a user's funds, forge a token or read a key. It found that one anonymous script could use up the shared CoinGecko, Jupiter and RPC keys, that an order token could relay any payload forever, and that a `parity://trade` link could show a fake price alert.
+- The API fixes are live since 15 December, on branch `security-fixes` (not yet merged into `main`). They add per-visitor limits, per-location budgets for Jupiter and CoinGecko, and order tokens that work for one wallet for 5 minutes. They also tighten the input checks and add security headers. See [REFERENCE.md](REFERENCE.md#limits).
+- **Broke real buys, found on 15 December on the Seeker.** The first version, live since about midnight, refused any transaction that differed from the one the API built, and a real $10 buy failed with "This order was not created by Parity". Nothing was traded. The Seeker's wallet adds Lighthouse instructions (`L2TExMFKdjpN9kozasaurPirfHy9P8sbXoAN1qA3S95`), which protect the transaction, before signing. `/v1/execute` now checks the wallet's signature instead, and logs the programs called when a wallet changed the order. Fixed live the same morning, and proven with a real NVIDIA buy on the Seeker with v1.0.1.
+- What that leaves open: a wallet owner can send their own signed transaction, of any kind, under their own order token. It is limited to 10 a minute and 5 minutes a token. Jupiter accepts the wallet's added instructions. Whether it refuses an unrelated transaction is not confirmed.
+- Left to the user: in the Cloudflare dashboard, turn on Always Use HTTPS and HSTS and set the minimum TLS version to 1.2. These are zone settings, so check the other pydigital.xyz sites first.
+- App fixes, in v1.0.1 (`dist/parity-v1.0.1.apk`, version code 2, same signing key, passes the secrets check). Not yet released on GitHub.
+  - Trade links: a price alert's link names only the alert, and the trade screen reads the target and amount from the alert saved on the phone. Other links open with no amount, and the comparison passes its amount in memory. Tested on the emulator with the review's fake-alert link, a made-up alert id, the comparison at $500, and a real alert notification.
+  - Practice receipts: the phone builds the text it signs, and refuses a receipt from the server that doesn't match. A practice buy against the live API worked.
 
 **Landing page**
 - Live at https://parity.pydigital.xyz, built in the pydigital.xyz site (D:\code\legal-hub, hosted on Vercel). Its copy was checked on 14 December: it claims nothing that isn't built.

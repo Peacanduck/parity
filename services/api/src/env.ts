@@ -1,4 +1,5 @@
 import { MAX_TRADE_USD, MIN_TRADE_USD } from '@parity/core'
+import type { Limiter } from './limits'
 
 export interface Env {
   COIN_GECKO_API: string
@@ -13,12 +14,21 @@ export interface Env {
    */
   JUPITER_REFERRAL_ACCOUNT?: string
   PARITY_FEE_BPS?: string
-  QUOTE_LIMITER?: { limit(options: { key: string }): Promise<{ success: boolean }> }
+  /** Per visitor: one count for each Jupiter call their requests cause. */
+  QUOTE_LIMITER?: Limiter
+  /** Per visitor: one count for every request under /v1. */
+  REQUEST_LIMITER?: Limiter
+  /** Per visitor: one count for each trade sent to /v1/execute. */
+  EXECUTE_LIMITER?: Limiter
+  /** Shared by everyone in a Cloudflare location: Jupiter quote calls, under the key's 60 a minute. */
+  JUPITER_BUDGET?: Limiter
+  /** Shared by everyone in a Cloudflare location: CoinGecko calls, under the key's 500 a minute. */
+  COINGECKO_BUDGET?: Limiter
 }
 
 export class ApiError extends Error {
   constructor(
-    readonly status: 400 | 403 | 404 | 409 | 429 | 502 | 503,
+    readonly status: 400 | 403 | 404 | 409 | 415 | 429 | 502 | 503,
     readonly code: string,
     message: string,
   ) {

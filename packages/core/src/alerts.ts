@@ -34,16 +34,12 @@ export function dueAlerts(alerts: PriceAlert[], prices: Map<string, number | nul
   return alerts.filter((alert) => alert.firedAt === null && isAlertMet(alert, prices.get(alert.assetId) ?? null))
 }
 
-/** The in-app route an alert opens: a trade, pre-filled, at whichever issuer is best when it opens. */
-export function alertRoute(alert: PriceAlert, price: number): string {
+/**
+ * The in-app route an alert opens: a trade at whichever issuer is best when it opens. It names the alert only. The
+ * trade screen reads the amount and target from the alert saved on the phone, so a link from outside the app can't
+ * put numbers in Parity's mouth.
+ */
+export function alertRoute(alert: Pick<PriceAlert, 'id' | 'assetId' | 'direction'>): string {
   // Built by hand: React Native's URLSearchParams is incomplete.
-  const query = Object.entries({
-    alertPrice: price,
-    alertTarget: alert.target,
-    side: alertSide(alert),
-    usd: alert.usd,
-  })
-    .map(([key, value]) => `${key}=${encodeURIComponent(String(value))}`)
-    .join('&')
-  return `/trade/${encodeURIComponent(alert.assetId)}?${query}`
+  return `/trade/${encodeURIComponent(alert.assetId)}?alert=${encodeURIComponent(alert.id)}&side=${alertSide(alert)}`
 }

@@ -14,6 +14,11 @@ describe('tradeAccess', () => {
   it('blocks when the country is unknown or hidden', () => {
     for (const c of [null, 'XX', 'T1']) expect(reason(c, 'xstocks-ecosystem')).toBe('unknown_region')
   })
+  it('blocks any code that is not a country, such as old proxy or continent codes', () => {
+    for (const c of ['A1', 'A2', 'O1', 'EU', 'AP', 'ZZ', '', 'USA']) {
+      expect(reason(c, 'xstocks-ecosystem')).toBe('unknown_region')
+    }
+  })
   it('applies each issuer’s own list', () => {
     expect(reason('CA', 'ondo-tokenized-assets')).toBe('issuer_region_blocked')
     expect(reason('DE', 'ondo-tokenized-assets')).toBe('issuer_region_blocked')

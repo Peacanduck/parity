@@ -68,6 +68,12 @@ export function premiumPct(price: number | null, reference: number | null): numb
   return (price / reference - 1) * 100
 }
 
+/** True when a price per share is within MAX_DEVIATION_PCT of the reference. False when either is unknown. */
+export function isNearReference(price: number | null, reference: number | null): boolean {
+  const premium = premiumPct(price, reference)
+  return premium !== null && Math.abs(premium) <= MAX_DEVIATION_PCT
+}
+
 export interface QuoteInput {
   /** USD paid (buy) or received (sell). */
   usd: number

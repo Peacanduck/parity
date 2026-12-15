@@ -29,9 +29,10 @@ describe('price alerts', () => {
     expect(dueAlerts([alert(), alert({ id: 'b', firedAt: 5 })], prices).map((a) => a.id)).toEqual(['a'])
     expect(dueAlerts([alert({ assetId: 'apple' })], prices)).toEqual([])
   })
-  it('opens a buy after a fall and a sale after a rise, pre-filled', () => {
+  it('opens a buy after a fall and a sale after a rise, naming only the alert', () => {
     expect(alertSide(alert())).toBe('buy')
     expect(alertSide(alert({ direction: 'above' }))).toBe('sell')
-    expect(alertRoute(alert(), 119.5)).toBe('/trade/nvidia?alertPrice=119.5&alertTarget=120&side=buy&usd=50')
+    expect(alertRoute(alert())).toBe('/trade/nvidia?alert=a&side=buy')
+    expect(alertRoute(alert({ id: 'x&usd=1', direction: 'above' }))).toBe('/trade/nvidia?alert=x%26usd%3D1&side=sell')
   })
 })

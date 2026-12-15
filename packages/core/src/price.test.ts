@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  isNearReference,
   buildRow,
   compare,
   effectiveMultiplier,
@@ -99,6 +100,17 @@ describe('compare', () => {
     expect(r.status).toBe('not_comparable')
     expect(r.truePrice).toBeNull()
     expect(r.pricePerToken).toBeCloseTo(1394, 0)
+  })
+})
+
+describe('isNearReference', () => {
+  it('allows prices up to 5% either side, and nothing without a reference', () => {
+    expect(isNearReference(104.99, 100)).toBe(true)
+    expect(isNearReference(95.01, 100)).toBe(true)
+    expect(isNearReference(105.01, 100)).toBe(false)
+    expect(isNearReference(94.99, 100)).toBe(false)
+    expect(isNearReference(100, null)).toBe(false)
+    expect(isNearReference(null, 100)).toBe(false)
   })
 })
 

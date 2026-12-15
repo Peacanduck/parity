@@ -67,8 +67,12 @@ Errors look like `{ "error": { "code", "message" } }`, and `message` is written 
 |---|---|
 | CoinGecko, our key | 500 calls a minute, 500,000 a month |
 | Jupiter, free key | 1 call a second on a 60-second window, shared by all users |
-| Jupiter calls per comparison | One per tradable issuer, usually 3 |
-| Our limit per visitor | 30 quote requests a minute. Cloudflare applies it loosely: in a live test it began after about 45. |
+| Jupiter calls per comparison | One per tradable issuer, usually 3. A practice quote makes one. |
+| Our limits per visitor | 120 requests a minute to `/v1`, 30 Jupiter calls a minute (cached quotes are free), 10 trades a minute to `/v1/execute`. A visitor is an IPv4 address or an IPv6 /64. |
+| Our budgets per Cloudflare location | 40 Jupiter quote calls a minute, which leaves room for real orders, and 300 CoinGecko calls a minute. Spent: quotes answer `quotes_busy`, market data `market_data_unavailable`. |
+| Rate limits in general | Cloudflare keeps counters per location and applies them loosely: in a live test the old 30-a-minute limit began after about 45. |
+| Order token lifetime | 5 minutes. `/v1/execute` only sends a transaction signed by the wallet the order was built for, and checks the region again. The transaction itself may differ, because wallets can edit it before signing. |
+| Token accounts per wallet | 5,000. Above that, the portfolio answers `too_many_accounts`. |
 | Trade size | $1 to $10,000 |
 | Practice quote lifetime | 2 minutes |
 | Price move that cancels a real buy | 1% worse than shown |
@@ -76,9 +80,11 @@ Errors look like `{ "error": { "code", "message" } }`, and `message` is written 
 | Cached | Seconds |
 |---|---|
 | Quotes | 10 |
-| One asset, SOL price | 30 |
-| Asset list, pool data, mint data | 60 |
+| SOL price | 30 |
+| Asset list (asset pages and reference prices come from it), pool data, mint data | 60 |
 | Charts | 120 |
+
+The asset list, charts and the SOL price are also kept in the Cache API, which every isolate in a Cloudflare location shares. Everything else is cached per isolate, with up to 500 entries of each kind, so a flood of one kind can't push out another.
 
 ## CoinGecko endpoints used
 

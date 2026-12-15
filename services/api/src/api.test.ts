@@ -4,18 +4,29 @@ import app from './index'
 import type { Env } from './env'
 import { findAsset } from './registry'
 import { decodeAddress, seal, toBase64, verifySeal } from './signing'
+import { base58, buildTransaction } from './test-transaction'
 
 const env: Env = { COIN_GECKO_API: 'test', SOLANA_RPC_URL: 'http://rpc', QUOTE_SIGNING_SECRET: 'x'.repeat(32) }
 const WALLET = 'S7vYFFWH6BjJyEsdrPQpqpYTqLTrPRK6KW3VwsJuRaS'
 const nvidiaX = findAsset('nvidia')!.tokens.find((t) => t.issuerId === 'xstocks-ecosystem')!.mint
 
-function call(path: string, options: { body?: unknown; cf?: unknown } = {}) {
+/** An unsigned transaction that WALLET has to sign. */
+const TX = buildTransaction([decodeAddress(WALLET)!]).base64
+/** The tokenized market list CoinGecko returns, as far as these tests need it. */
+const MARKETS = [
+  { id: 'nvidia', tokenized_market_data: { current_price: 127 } },
+  { id: 'sandisk', tokenized_market_data: { current_price: 87 } },
+  { id: 'gold', tokenized_market_data: { current_price: 4000 } },
+]
+
+function call(path: string, options: { body?: unknown; cf?: unknown; env?: Env; headers?: Record<string, string> } = {}) {
   const request = new Request(`http://api${path}`, {
     method: options.body ? 'POST' : 'GET',
     body: options.body ? JSON.stringify(options.body) : undefined,
+    headers: options.body ? { 'content-type': 'application/json', ...options.headers } : options.headers,
   })
   Object.defineProperty(request, 'cf', { value: options.cf })
-  return app.fetch(request, env)
+  return app.fetch(request, options.env ?? env)
 }
 const errorCode = async (response: Response) => ((await response.json()) as { error: { code: string } }).error.code
 
@@ -41,7 +52,7 @@ describe('region gate on /v1/order', () => {
     const request = new Request('http://api/v1/order', {
       method: 'POST',
       body: JSON.stringify(body),
-      headers: { 'cf-ipcountry': 'DE' },
+      headers: { 'cf-ipcountry': 'DE', 'content-type': 'application/json' },
     })
     Object.defineProperty(request, 'cf', { value: { country: 'US' } })
     expect((await app.fetch(request, env)).status).toBe(403)
@@ -76,6 +87,7 @@ describe('funds check on /v1/order', () => {
         if (String(url) === env.SOLANA_RPC_URL) {
           return Response.json({ result: answers[JSON.parse(String(init?.body)).method as string] })
         }
+        if (String(url).includes('rwas/markets')) return Response.json(MARKETS)
         const withWallet = new URL(String(url)).searchParams.has('taker')
         if (wallet.jupiter === 'no-route' || (wallet.jupiter === 'refuses-wallet' && withWallet)) {
           return Response.json({ error: 'Failed to get quotes' }, { status: 400 })
@@ -83,7 +95,7 @@ describe('funds check on /v1/order', () => {
         return Response.json({
           inAmount: '10000000',
           outAmount: '7833672',
-          transaction: 'AA==',
+          transaction: TX,
           requestId: 'r',
           signatureFeeLamports: 5000,
           signatureFeePayer: wallet.feePayer ?? WALLET,
@@ -150,12 +162,17 @@ describe('Parity fee', () => {
         if (String(url) === env.SOLANA_RPC_URL) {
           return Response.json({ result: answers[JSON.parse(String(init?.body)).method as string] })
         }
+        if (String(url).includes('rwas/markets')) return Response.json(MARKETS)
         jupiterUrls.push(new URL(String(url)))
-        return Response.json({ inAmount: '10000000', outAmount: '7833672', transaction: 'AA==', requestId: 'r' })
+        return Response.json({ inAmount: '10000000', outAmount: '7833672', transaction: TX, requestId: 'r', gasless: true })
       }),
     )
     const body = JSON.stringify({ taker: WALLET, mint: nvidiaX, side: 'buy', usd })
-    const request = new Request('http://api/v1/order', { method: 'POST', body })
+    const request = new Request('http://api/v1/order', {
+      method: 'POST',
+      body,
+      headers: { 'content-type': 'application/json' },
+    })
     Object.defineProperty(request, 'cf', { value: { country: 'ZA' } })
     const response = await app.fetch(request, { ...env, ...settings })
     return ((await response.json()) as { parityFeeBps: number }).parityFeeBps
@@ -198,9 +215,7 @@ describe('/v1/portfolio', () => {
       extension: 'scaledUiAmountConfig',
       state: { multiplier: '1', newMultiplier: '8', newMultiplierEffectiveTimestamp: 1 },
     }
-    const account = (mint: string, amount: string) => ({
-      account: { data: { parsed: { info: { mint, tokenAmount: { amount, decimals: 8 } } } } },
-    })
+    const account = (mint: string, amount: string) => ({ account: { data: [tokenAccount(mint, amount), 'base64'] } })
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string | URL, init?: RequestInit) => {
@@ -217,9 +232,7 @@ describe('/v1/portfolio', () => {
           return Response.json({ result: { value: params[0].map(() => mint) } })
         }
         if (path.includes('simple/price')) return Response.json({ solana: { usd: 50 } })
-        if (path.includes('rwas/markets')) {
-          return Response.json([{ id: 'sandisk', tokenized_market_data: { current_price: 87 } }])
-        }
+        if (path.includes('rwas/markets')) return Response.json(MARKETS)
         return Response.json({ data: { attributes: {} } })
       }),
     )
@@ -303,13 +316,10 @@ describe('helpers', () => {
   })
 })
 
-function base58(bytes: Uint8Array): string {
-  const alphabet = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
-  let n = bytes.reduce((sum, b) => sum * 256n + BigInt(b), 0n)
-  let out = ''
-  while (n > 0n) {
-    out = alphabet[Number(n % 58n)] + out
-    n /= 58n
-  }
-  return '1'.repeat(bytes.findIndex((b) => b !== 0)) + out
+/** The first 72 bytes of a token account: mint, owner, then the amount as a little-endian u64. */
+function tokenAccount(mint: string, amount: string): string {
+  const bytes = new Uint8Array(72)
+  bytes.set(decodeAddress(mint)!, 0)
+  new DataView(bytes.buffer).setBigUint64(64, BigInt(amount), true)
+  return toBase64(bytes)
 }

@@ -73,6 +73,7 @@ The keystore lives outside the repo. Without `-PparityKeystore` the build uses t
 - Agents never approve, sign or send a real trade. Test up to the unsigned order, and decline in the wallet.
 - Jupiter can build an order for an empty wallet, so `/v1/order` checks the balance and the SOL for fees itself. Keep that check.
 - A purchase is always sized in dollars, because a swap fixes what goes in, not what comes out. Only a sale can name exact shares.
+- Never require the signed transaction to equal the one the API built: the Seeker's wallet adds Lighthouse instructions before signing, and real buys failed. Check the wallet's signature instead.
 - Wallets sign only; `/v1/execute` sends. Sign-and-send breaks market-maker routes, which need a second signature.
 - The region check runs on the server and uses Cloudflare's `request.cf`, never a header. If a source is unclear, block.
 - Practice mode must always work without funds, and must always be labelled as practice.

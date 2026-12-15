@@ -19,7 +19,7 @@
   "displayName": "Parity",
   "description": "The true price of tokenized stocks, tradable from your phone.",
   "main": "./index.js",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "dependencies": {
     "@expo-google-fonts/archivo": "^0.4.2",
     "@expo/metro-runtime": "~58.0.15",

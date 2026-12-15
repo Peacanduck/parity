@@ -9,6 +9,18 @@
   "preview_urls": false,
   // The icon wallets show, and the privacy and terms pages. Files here answer before the Worker runs.
   "assets": { "directory": "./public" },
-  // Jupiter's free key allows about 60 calls a minute for everyone together, so cap each visitor.
-  "ratelimits": [{ "name": "QUOTE_LIMITER", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } }]
+  // Counters are kept per Cloudflare location and applied loosely. Visitor limits are keyed on the IP address
+  // (IPv6: its /64). Budgets use one fixed key, so they cap everyone in a location together.
+  "ratelimits": [
+    // Per visitor: each Jupiter call their requests cause. Cached quotes don't count.
+    { "name": "QUOTE_LIMITER", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } },
+    // Per visitor: every request under /v1.
+    { "name": "REQUEST_LIMITER", "namespace_id": "1002", "simple": { "limit": 120, "period": 60 } },
+    // Per visitor: trades sent to /v1/execute.
+    { "name": "EXECUTE_LIMITER", "namespace_id": "1003", "simple": { "limit": 10, "period": 60 } },
+    // Budget: Jupiter quotes. The key allows 60 calls a minute for everyone; this leaves room for real orders.
+    { "name": "JUPITER_BUDGET", "namespace_id": "1004", "simple": { "limit": 40, "period": 60 } },
+    // Budget: CoinGecko calls. The key allows 500 a minute.
+    { "name": "COINGECKO_BUDGET", "namespace_id": "1005", "simple": { "limit": 300, "period": 60 } }
+  ]
 }

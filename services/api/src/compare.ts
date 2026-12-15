@@ -8,23 +8,37 @@ import {
   type Side,
   type TradeSize,
 } from '@parity/core'
-import { assetMarket, onchainStats } from './coingecko'
+import { assetSummary, onchainStats } from './coingecko'
 import { badAmount, type Env } from './env'
+import type { Spend } from './limits'
 import { parityFee, PAY_TOKENS, quote } from './jupiter'
 import type { RegistryAsset } from './registry'
 import { mintInfos } from './solana'
 
 const USDC = PAY_TOKENS.USDC
 
+export interface CompareOptions {
+  /** Quote only this token. The others still get rows, without a quote. */
+  only?: string
+  /** Charged for each quote that really calls Jupiter. */
+  spend?: Spend
+}
+
 /** A size in `units` sells exactly that many shares. Purchases are always sized in dollars. */
-export async function compareAsset(env: Env, asset: RegistryAsset, side: Side, size: TradeSize): Promise<Comparison> {
+export async function compareAsset(
+  env: Env,
+  asset: RegistryAsset,
+  side: Side,
+  size: TradeSize,
+  options: CompareOptions = {},
+): Promise<Comparison> {
   const mints = asset.tokens.map((t) => t.mint)
   const [market, infos, pools] = await Promise.all([
-    assetMarket(env, asset.id),
+    assetSummary(env, asset.id),
     mintInfos(env, mints),
     onchainStats(env, mints),
   ])
-  const referencePrice = market.data?.current_price ?? null
+  const referencePrice = market?.price ?? null
   const now = Date.now()
   const exactUnits = 'units' in size ? size.units : null
   const usd = 'usd' in size ? size.usd : size.units * (referencePrice ?? 0)
@@ -41,9 +55,10 @@ export async function compareAsset(env: Env, asset: RegistryAsset, side: Side, s
       }
       // Don't spend shared Jupiter quota on tokens nobody can trade.
       if (!mint || mint.paused || mint.defaultFrozen) return { ...base, quote: null }
+      if (options.only && token.mint !== options.only) return { ...base, quote: null }
 
       if (side === 'buy') {
-        const q = await quote(env, USDC.mint, token.mint, tokensToRaw(usd, USDC.decimals))
+        const q = await quote(env, USDC.mint, token.mint, tokensToRaw(usd, USDC.decimals), options.spend)
         return {
           ...base,
           quote: q && {
@@ -60,7 +75,7 @@ export async function compareAsset(env: Env, asset: RegistryAsset, side: Side, s
       if (!referencePrice) return { ...base, quote: null }
       const tokens = (exactUnits ?? usd / referencePrice) / unitsPerToken(token.issuerId, mint, now / 1000)
       const raw = tokensToRaw(tokens, mint.decimals)
-      const q = raw === '0' ? null : await quote(env, token.mint, USDC.mint, raw)
+      const q = raw === '0' ? null : await quote(env, token.mint, USDC.mint, raw, options.spend)
       return {
         ...base,
         quote: q && {
